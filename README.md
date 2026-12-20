@@ -10,7 +10,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
 ![NJU HCI](https://img.shields.io/badge/NJU-HCI%20%E8%AF%BE%E7%A8%8B%E9%A1%B9%E7%9B%AE-9C4A7A)
 
-[快速开始](#快速开始) · [界面预览](#界面预览) · [功能一览](#功能一览) · [技术架构](#技术架构) · [常见问题](#常见问题) · [文档地图](#文档地图)
+[演示视频（3 分 13 秒，约 92 MiB）](video/南大树洞-完整版.mp4) · [快速开始](#快速开始) · [界面预览](#界面预览) · [功能一览](#功能一览) · [技术架构](#技术架构) · [常见问题](#常见问题) · [文档地图](#文档地图)
 
 <img src="docs/images/landing-light.png" width="860" alt="南大树洞首页：把想说的话，留在树洞里">
 
