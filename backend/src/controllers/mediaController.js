@@ -46,8 +46,3 @@ export async function getReplyImage(req, res) {
   const media = await mediaService.getReplyImage(req.params.commentId, req.params.replyId);
   return sendImage(req, res, media);
 }
-
-export async function getEventImage(req, res) {
-  const media = await mediaService.getEventImage(req.params.id, req.user);
-  return sendImage(req, res, media);
-}

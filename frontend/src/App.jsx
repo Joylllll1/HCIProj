@@ -20,7 +20,6 @@ import DraftsPage from './components/pages/DraftsPage';
 import LikesPage from './components/pages/LikesPage';
 import MyPostsPage from './components/pages/MyPostsPage';
 import AdminDashboard from './components/pages/AdminDashboard';
-import AnnouncementsPage from './components/pages/AnnouncementsPage';
 import EmptyState from './components/common/EmptyState';
 import useAuth from './hooks/useAuth';
 import useAuthStore from './store/authStore';
@@ -30,7 +29,6 @@ import { getUserId } from './utils';
 import useBookmarkStore from './store/bookmarkStore';
 import useAIStore from './store/aiStore';
 import useCommentStore from './store/commentStore';
-import useEventStore from './store/eventStore';
 import usePostStore from './store/postStore';
 import useUiStore, { ADMIN_ROUTE_PAGES } from './store/uiStore';
 
@@ -142,7 +140,7 @@ function App() {
   // ── 已登录用户不可访问 auth 页面（如通过后退回到 /login） ──
   React.useEffect(() => {
     if (isAuthenticated && AUTH_PAGES.includes(activePage)) {
-      navigate(isAdmin ? 'admin-events' : 'home', undefined, { force: true });
+      navigate(isAdmin ? 'admin-reports' : 'home', undefined, { force: true });
     }
   }, [isAuthenticated, isAdmin, activePage, navigate]);
 
@@ -178,7 +176,6 @@ function App() {
       useCommentStore.getState().resetForAccountChange();
       useBookmarkStore.getState().resetForAccountChange();
       useAIStore.getState().resetForAccountChange();
-      useEventStore.getState().resetForAccountChange();
       useNotificationStore.getState().reset();
       useUiStore.setState({ aiOpen: false });
       previousUserIdRef.current = currentUserId;
@@ -424,7 +421,7 @@ function App() {
   React.useEffect(() => {
     if (!isAuthenticated || !isAdmin) return;
     if (ADMIN_ROUTE_PAGES.includes(activePage)) return;
-    navigate('admin-events', undefined, { force: true });
+    navigate('admin-reports', undefined, { force: true });
   }, [isAuthenticated, isAdmin, activePage, navigate]);
 
   // ── Notification polling ──
@@ -690,7 +687,6 @@ function App() {
               onReport={handleReport}
             />
           )}
-          {activePage === 'announcements' && <AnnouncementsPage showToast={showToast} />}
           {isAdminRoute && (
             <EmptyState
               title="无权访问管理后台"

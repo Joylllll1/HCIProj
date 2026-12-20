@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import Icon from '../common/Icon';
 import EmptyState from '../common/EmptyState';
 import PlainTextContent from '../common/PlainTextContent';
 import AdminSidebar from '../layout/AdminSidebar';
 import AdminMobileNav from '../layout/AdminMobileNav';
 import AdminTopBar from '../layout/AdminTopBar';
-import { EventDetailModal, RejectionModal } from '../common/EventModals';
 import useAdminStore from '../../store/adminStore';
-import useEventStore from '../../store/eventStore';
 import useUiStore, { ADMIN_PAGE_TABS } from '../../store/uiStore';
 
 // Ban duration options
@@ -247,17 +244,12 @@ function PostDetailModal({ post, onClose }) {
 function AdminDashboard() {
   const activePage = useUiStore((s) => s.activePage);
   const navigate = useUiStore((s) => s.navigate);
-  const activeTab = ADMIN_PAGE_TABS[activePage] || 'events';
+  const activeTab = ADMIN_PAGE_TABS[activePage] || 'reports';
 
   const [selectedPost, setSelectedPost] = useState(null);
   const [traceModalPost, setTraceModalPost] = useState(null);
   const [banModalData, setBanModalData] = useState(null);
   const [unbanModalBan, setUnbanModalBan] = useState(null);
-
-  // Events tab state
-  const [eventTab, setEventTab] = useState('pending');
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [rejectionEvent, setRejectionEvent] = useState(null);
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -274,20 +266,12 @@ function AdminDashboard() {
     auditLogs, auditLogsLoading, fetchAuditLogs,
   } = useAdminStore();
 
-  const {
-    pendingEvents, approvedEvents, rejectedEvents,
-    pendingLoading, approvedLoading, rejectedLoading,
-    fetchAllEvents,
-    approveEvent, rejectEvent, archiveEvent, deleteEvent,
-  } = useEventStore();
-
   // Fetch data on mount and tab change
   useEffect(() => {
     if (activeTab === 'reports') fetchReports();
     if (activeTab === 'bans') fetchBans(true);
     if (activeTab === 'audit') fetchAuditLogs();
-    if (activeTab === 'events') fetchAllEvents();
-  }, [activeTab, fetchReports, fetchBans, fetchAuditLogs, fetchAllEvents]);
+  }, [activeTab, fetchReports, fetchBans, fetchAuditLogs]);
 
   // Handle trace
   const handleTrace = async (reason) => {
@@ -345,62 +329,6 @@ function AdminDashboard() {
     } catch (err) {
       showToast(err.message || '删除失败');
     }
-  };
-
-  // Handle event approval
-  const handleApproveEvent = async (eventId) => {
-    try {
-      await approveEvent(eventId);
-      showToast('活动已通过审核');
-    } catch (err) {
-      showToast(err.message || '审核失败');
-    }
-  };
-
-  // Handle event rejection
-  const handleRejectEvent = async (reason) => {
-    if (!rejectionEvent) return;
-    try {
-      await rejectEvent(rejectionEvent._id, reason);
-      showToast('活动已拒绝');
-      setRejectionEvent(null);
-    } catch (err) {
-      showToast(err.message || '拒绝失败');
-    }
-  };
-
-  // Handle event archive
-  const handleArchiveEvent = async (eventId) => {
-    if (!window.confirm('确定要归档这个活动吗？')) return;
-    try {
-      await archiveEvent(eventId);
-      showToast('活动已归档');
-    } catch (err) {
-      showToast(err.message || '归档失败');
-    }
-  };
-
-  const handleDeleteEvent = async (eventId) => {
-    if (!window.confirm('确定要下架并删除这个活动吗？下架后它将不再出现在校园公告中。')) return;
-    try {
-      await deleteEvent(eventId);
-      showToast('活动已下架');
-    } catch (err) {
-      showToast(err.message || '下架失败');
-    }
-  };
-
-  // Format event time
-  const formatEventTime = (time) => {
-    if (!time) return '未指定';
-    const date = new Date(time);
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   };
 
   return (
@@ -604,23 +532,17 @@ function AdminDashboard() {
                             log.action === 'trace' ? 'bg-purple-soft text-purple' :
                             log.action === 'ban' ? 'bg-red-soft text-red' :
                             log.action === 'unban' ? 'bg-green-soft text-green' :
-                            log.action === 'approve_event' ? 'bg-blue-soft text-blue' :
-                            log.action === 'reject_event' ? 'bg-red-soft text-red' :
-                            log.action === 'archive_event' ? 'bg-surface-soft text-text-2' :
-                            log.action === 'delete_event' ? 'bg-orange-soft text-orange' :
                             'bg-surface-soft text-text-2'
                           }`}>
                             {log.action === 'trace' ? '追溯' :
                              log.action === 'ban' ? '封禁' :
                              log.action === 'unban' ? '解禁' :
-                             log.action === 'approve_event' ? '通过活动' :
-                             log.action === 'reject_event' ? '拒绝活动' :
-                             log.action === 'archive_event' ? '归档活动' :
-                             log.action === 'delete_event' ? '下架活动' : '删帖'}
+                             log.action === 'delete_post' ? '删帖' :
+                             log.action === 'delete_comment' ? '删评论' : '-'}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-text-2 max-sm:px-2 max-sm:py-2">
-                          {log.targetEventId?.title || log.targetUserId?.email || log.targetPostId?.title?.slice(0, 20) || '-'}
+                          {log.targetUserId?.email || log.targetPostId?.title?.slice(0, 20) || '-'}
                         </td>
                         <td className="px-4 py-3 text-text-3 max-w-[200px] truncate max-sm:px-2 max-sm:py-2">
                           {log.reason || '-'}
@@ -637,196 +559,6 @@ function AdminDashboard() {
           </div>
         )}
 
-        {/* Events Tab */}
-        {activeTab === 'events' && (
-          <div>
-            <h1 className="text-2xl font-bold mb-6">公告审核</h1>
-
-            {/* Event sub-tabs */}
-            <div className="flex gap-2 max-sm:gap-1 mb-4 border-b border-line-soft">
-              <button
-                className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors duration-150 ${
-                  eventTab === 'pending'
-                    ? 'border-blue text-blue'
-                    : 'border-transparent text-text-3 hover:text-text'
-                }`}
-                onClick={() => setEventTab('pending')}
-                type="button"
-              >
-                待审核 ({pendingEvents.length})
-              </button>
-              <button
-                className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors duration-150 ${
-                  eventTab === 'approved'
-                    ? 'border-blue text-blue'
-                    : 'border-transparent text-text-3 hover:text-text'
-                }`}
-                onClick={() => setEventTab('approved')}
-                type="button"
-              >
-                已通过 ({approvedEvents.length})
-              </button>
-              <button
-                className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors duration-150 ${
-                  eventTab === 'rejected'
-                    ? 'border-blue text-blue'
-                    : 'border-transparent text-text-3 hover:text-text'
-                }`}
-                onClick={() => setEventTab('rejected')}
-                type="button"
-              >
-                已拒绝 ({rejectedEvents.length})
-              </button>
-            </div>
-
-            {/* Pending Events */}
-            {eventTab === 'pending' && (
-              pendingLoading ? (
-                <div className="text-center py-12 text-text-3">加载中...</div>
-              ) : pendingEvents.length === 0 ? (
-                <EmptyState title="暂无待审核活动" description="活动审核队列已清空" />
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {pendingEvents.map((event) => (
-                    <div key={event._id} className="bg-surface rounded-md shadow-sm border border-line-soft overflow-hidden">
-                      {event.image && (
-                        <div className="aspect-video overflow-hidden bg-surface-soft">
-                          <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
-                        </div>
-                      )}
-                      <div className="p-4">
-                        <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-blue-soft text-blue mb-2">{event.type}</span>
-                        <h3 className="font-bold text-text mb-2 line-clamp-2">{event.title}</h3>
-                        <div className="flex items-center gap-3 mb-3 text-text-3 text-xs">
-                          <span className="flex items-center gap-1"><Icon name="schedule" /> {formatEventTime(event.time)}</span>
-                          <span className="flex items-center gap-1"><Icon name="location_on" /> {event.place}</span>
-                        </div>
-                        <div className="flex items-center justify-between pt-3 border-t border-line-soft">
-                          <button
-                            className="text-blue text-xs font-semibold hover:underline"
-                            onClick={() => setSelectedEvent(event)}
-                            type="button"
-                          >
-                            查看详情
-                          </button>
-                          <div className="flex gap-2">
-                            <button
-                              className="px-3 py-1.5 text-xs font-semibold border border-line rounded-full text-text-2 hover:bg-surface-soft transition-colors duration-150"
-                              onClick={() => setRejectionEvent(event)}
-                              type="button"
-                            >
-                              拒绝
-                            </button>
-                            <button
-                              className="px-3 py-1.5 text-xs font-semibold border-0 rounded-full bg-blue text-white hover:bg-blue-2 transition-colors duration-150"
-                              onClick={() => handleApproveEvent(event._id)}
-                              type="button"
-                            >
-                              通过
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-
-            {/* Approved Events */}
-            {eventTab === 'approved' && (
-              approvedLoading ? (
-                <div className="text-center py-12 text-text-3">加载中...</div>
-              ) : approvedEvents.length === 0 ? (
-                <EmptyState title="暂无已通过活动" description="已通过的活动将显示在这里" />
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {approvedEvents.map((event) => (
-                    <div key={event._id} className="bg-surface rounded-md shadow-sm border border-line-soft overflow-hidden">
-                      {event.image && (
-                        <div className="aspect-video overflow-hidden bg-surface-soft">
-                          <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
-                        </div>
-                      )}
-                      <div className="p-4">
-                        <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-green-soft text-green mb-2">{event.type}</span>
-                        <h3 className="font-bold text-text mb-2 line-clamp-2">{event.title}</h3>
-                        <div className="flex items-center gap-3 mb-3 text-text-3 text-xs">
-                          <span className="flex items-center gap-1"><Icon name="schedule" /> {formatEventTime(event.time)}</span>
-                          <span className="flex items-center gap-1"><Icon name="location_on" /> {event.place}</span>
-                        </div>
-                        <div className="flex items-center justify-between pt-3 border-t border-line-soft">
-                          <button
-                            className="text-blue text-xs font-semibold hover:underline"
-                            onClick={() => setSelectedEvent(event)}
-                            type="button"
-                          >
-                            查看详情
-                          </button>
-                          <div className="flex gap-2">
-                            <button
-                              className="px-3 py-1.5 text-xs font-semibold border border-orange rounded-full text-orange hover:bg-orange-soft transition-colors duration-150"
-                              onClick={() => handleArchiveEvent(event._id)}
-                              type="button"
-                            >
-                              归档
-                            </button>
-                            <button
-                              className="px-3 py-1.5 text-xs font-semibold border border-red rounded-full text-red hover:bg-red-soft transition-colors duration-150"
-                              onClick={() => handleDeleteEvent(event._id)}
-                              type="button"
-                            >
-                              下架
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-
-            {/* Rejected Events */}
-            {eventTab === 'rejected' && (
-              rejectedLoading ? (
-                <div className="text-center py-12 text-text-3">加载中...</div>
-              ) : rejectedEvents.length === 0 ? (
-                <EmptyState title="暂无已拒绝活动" description="被拒绝的活动将显示在这里" />
-              ) : (
-                <div className="space-y-4">
-                  {rejectedEvents.map((event) => (
-                    <div key={event._id} className="bg-surface rounded-md p-5 shadow-sm border border-line-soft">
-                      <div className="flex items-start justify-between mb-3 max-sm:flex-col max-sm:gap-2">
-                        <div>
-                          <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-red-soft text-red mb-2">{event.type}</span>
-                          <h3 className="font-bold text-text">{event.title}</h3>
-                        </div>
-                        <button
-                          className="text-blue text-xs font-semibold hover:underline"
-                          onClick={() => setSelectedEvent(event)}
-                          type="button"
-                        >
-                          查看详情
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-3 mb-3 text-text-3 text-xs">
-                        <span className="flex items-center gap-1"><Icon name="schedule" /> {formatEventTime(event.time)}</span>
-                        <span className="flex items-center gap-1"><Icon name="location_on" /> {event.place}</span>
-                      </div>
-                      {event.rejectionReason && (
-                        <div className="p-3 bg-red-soft rounded-md text-sm">
-                          <span className="text-text-3">拒绝原因：</span>
-                          <PlainTextContent as="span" className="text-red" content={event.rejectionReason} />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-          </div>
-        )}
       </main>
 
       <AdminMobileNav activeTab={activeTab} onTabChange={handleTabChange} />
@@ -869,8 +601,6 @@ function AdminDashboard() {
       {traceModalPost && <TraceModal post={traceModalPost} onClose={() => setTraceModalPost(null)} onConfirm={handleTrace} />}
       {banModalData && <BanModal {...banModalData} onClose={() => setBanModalData(null)} onConfirm={handleBan} />}
       {unbanModalBan && <UnbanModal ban={unbanModalBan} onClose={() => setUnbanModalBan(null)} onConfirm={handleUnban} />}
-      {selectedEvent && <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />}
-      {rejectionEvent && <RejectionModal event={rejectionEvent} onClose={() => setRejectionEvent(null)} onSubmit={handleRejectEvent} />}
     </div>
   );
 }

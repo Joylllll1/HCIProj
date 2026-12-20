@@ -32,13 +32,6 @@ export function installPreviewApi() {
     { id: 'sample-draft-1', title: '想记录一下这周的小事', content: '晚饭后去操场散步，想把这段轻松的时间记下来。', tags: ['随手记录'], images: [], updatedAt: ago(25) },
     { id: 'sample-draft-2', title: '周末一起去看展吗？', content: '正在整理时间和路线，等确认好再发出来。', tags: ['校园生活'], images: [], updatedAt: ago(150) },
   ];
-  const future = (days) => new Date(Date.now() + days * 86400000).toISOString();
-  const events = [
-    { _id: 'event-sample-1', title: '设计如何回应真实的校园生活', type: '学术讲座', time: future(3), place: '仙林校区 · 逸夫楼报告厅', description: '从校园里的日常观察出发，讨论交互设计如何让生活更方便。\n欢迎带上你的课程问题参与交流。', status: 'approved', image: '' },
-    { _id: 'event-sample-2', title: '周末校园慢跑计划', type: '体育赛事', time: future(5), place: '仙林校区 · 田径场', description: '按自己的节奏跑，结束后一起拉伸。', status: 'approved', image: '' },
-    { _id: 'event-sample-3', title: '校园旧书交换日', type: '志愿公益', time: ago(3000), place: '仙林校区 · 大学生活动中心', description: '让读过的书遇见下一位读者。', status: 'archived', image: '' },
-  ];
-  const myEvents = [{ _id: 'application-sample-1', title: '交互设计课程作品分享', type: '学术讲座', time: future(8), place: '仙林校区 · 教学楼', description: '一起交流本学期的交互设计作业。', status: 'pending', image: '' }];
   let fortune = { checkedIn: false };
   const comments = {
     'demo-1': [
@@ -271,9 +264,6 @@ export function installPreviewApi() {
       if (method === 'PUT') Object.assign(draft, body, { updatedAt: ago(0) });
       return json(draft);
     }
-    if (path === '/api/events' && method === 'GET') return json({ events });
-    if (path === '/api/events/my' && method === 'GET') return json({ events: myEvents });
-    if (path === '/api/events' && method === 'POST') { const event = { ...body, _id: `event-${Date.now()}`, status: 'pending' }; myEvents.unshift(event); return json({ event }); }
     return notSupported();
   };
 }

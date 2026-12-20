@@ -3,11 +3,9 @@ import assert from 'node:assert/strict';
 import Post from '../models/Post.js';
 import Draft from '../models/Draft.js';
 import Comment from '../models/Comment.js';
-import Event from '../models/Event.js';
 import {
   getCommentImage,
   getDraftImage,
-  getEventImage,
   getPostImage,
   getReplyImage,
 } from './mediaService.js';
@@ -83,21 +81,4 @@ test('comment and reply images require active comments, replies, and parent post
 
   post = null;
   await assert.rejects(() => getReplyImage(commentId, replyId), { errorCode: 'IMAGE_NOT_FOUND' });
-});
-
-test('pending event posters are private to the applicant and admin; approved posters are public', async () => {
-  let event = {
-    _id: draftId,
-    submittedBy: ownerId,
-    status: 'pending',
-    image: 'data:image/png;base64,AA==',
-  };
-  mock.method(Event, 'findById', () => query(event));
-
-  await assert.rejects(() => getEventImage(draftId, null), { errorCode: 'IMAGE_NOT_FOUND' });
-  assert.equal((await getEventImage(draftId, { _id: ownerId })).contentType, 'image/png');
-  assert.equal((await getEventImage(draftId, { role: 'admin' })).contentType, 'image/png');
-
-  event = { ...event, status: 'approved' };
-  assert.equal((await getEventImage(draftId, null)).contentType, 'image/png');
 });

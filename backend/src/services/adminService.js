@@ -1,6 +1,6 @@
 import Report from '../models/Report.js';
 import Ban from '../models/Ban.js';
-import AuditLog from '../models/AuditLog.js';
+import AuditLog, { AUDIT_ACTIONS } from '../models/AuditLog.js';
 import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
 import User from '../models/User.js';
@@ -629,12 +629,12 @@ export async function deleteComment(commentId, adminId, reason) {
 // ─── Audit Logs ───
 
 export async function getAuditLogs({ action, limit = 100 } = {}) {
-  const query = action ? { action } : {};
+  if (action && !AUDIT_ACTIONS.includes(action)) return [];
+  const query = { action: action || { $in: AUDIT_ACTIONS } };
   return AuditLog.find(query)
     .populate('adminId', 'email')
     .populate('targetUserId', 'email')
     .populate('targetPostId', 'title')
-    .populate('targetEventId', 'title')
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean();

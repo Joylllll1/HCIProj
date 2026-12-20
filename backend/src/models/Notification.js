@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+export const NOTIFICATION_TYPES = ['comment', 'like', 'banned', 'unbanned'];
+
 const notificationSchema = new mongoose.Schema(
   {
     recipient: {
@@ -11,7 +13,7 @@ const notificationSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ['comment', 'like', 'announcement', 'event_approved', 'event_rejected', 'banned', 'unbanned'],
+      enum: NOTIFICATION_TYPES,
     },
     title: {
       type: String,
@@ -30,7 +32,7 @@ const notificationSchema = new mongoose.Schema(
     },
     relatedType: {
       type: String,
-      enum: ['post', 'comment', 'event', null],
+      enum: ['post', 'comment', null],
       default: null,
     },
     relatedData: {

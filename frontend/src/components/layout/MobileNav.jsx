@@ -3,7 +3,7 @@ import Icon from '../common/Icon';
 
 const MOBILE_ITEMS = [
   { id: 'home', label: '首页', icon: 'dynamic_feed' },
-  { id: 'announcements', label: '公告', icon: 'campaign' },
+  { id: 'drafts', label: '草稿箱', icon: 'inventory_2' },
   null, // compose placeholder
   { id: 'my', label: '我的', icon: 'person', matchPages: ['my', 'bookmarks', 'likes', 'myposts'] },
   { id: 'settings', label: '设置', icon: 'settings' },

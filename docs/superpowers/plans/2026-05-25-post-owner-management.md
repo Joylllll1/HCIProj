@@ -320,7 +320,6 @@ Add `{ id: 'myposts', label: '我的帖子', icon: 'description' },` after the b
 ```js
 const navItems = [
   { id: 'home', label: '动态首页', icon: 'dynamic_feed' },
-  { id: 'announcements', label: '校园公告', icon: 'campaign' },
   { id: 'drafts', label: '草稿箱', icon: 'description' },
   { id: 'likes', label: '我的喜爱', icon: 'favorite' },
   { id: 'bookmarks', label: '我的收藏', icon: 'bookmark' },
@@ -353,7 +352,6 @@ const PAGE_URLS = {
   bookmarks: '/bookmarks',
   likes: '/likes',
   myposts: '/myposts',
-  announcements: '/announcements',
   drafts: '/drafts',
   // ... rest unchanged
 };

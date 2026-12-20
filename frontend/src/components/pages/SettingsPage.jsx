@@ -16,7 +16,6 @@ function getNotificationPreferences(user) {
   return {
     reply: user?.notificationPreferences?.reply ?? true,
     like: user?.notificationPreferences?.like ?? true,
-    announcement: user?.notificationPreferences?.announcement ?? true,
     reportResult: user?.notificationPreferences?.reportResult ?? true,
   };
 }
@@ -121,7 +120,6 @@ function SettingsPage() {
             {[
               ['评论回复', 'reply'],
               ['点赞通知', 'like'],
-              ['系统公告', 'announcement'],
               ['投诉处理结果', 'reportResult'],
             ].map(([label, key]) => (
               <div className="settings-row toggle-row flex items-center justify-between gap-4 px-5 py-3 border-b border-line-soft text-sm last:border-0" key={key}>

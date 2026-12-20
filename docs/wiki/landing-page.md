@@ -113,7 +113,7 @@
 | 内边距 | `py-24 px-6` |
 | 背景 | 延续现有 body 暖色渐变（不做额外背景改变） |
 | 布局 | 三列网格 `grid-cols-3 gap-6`，移动端 `grid-cols-1` |
-| 卡片样式 | 复用 `announcement-card` 的 glassmorphism（`bg-surface backdrop-blur-sm border border-line rounded-xl p-6`） |
+| 卡片样式 | 使用半透明卡片（`bg-surface backdrop-blur-sm border border-line rounded-xl p-6`） |
 | 每列结构 | icon（SVG, 32x32）→ 标题（18px, font-bold）→ 描述（14px, text-text-2） |
 
 三张卡片的文案和 icon 设计：

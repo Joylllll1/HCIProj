@@ -3,7 +3,6 @@ import Icon from '../common/Icon';
 
 const navItems = [
   { id: 'home', label: '动态首页', icon: 'dynamic_feed' },
-  { id: 'announcements', label: '校园公告', icon: 'campaign' },
   { id: 'drafts', label: '草稿箱', icon: 'inventory_2' },
   { id: 'likes', label: '我的喜爱', icon: 'favorite' },
   { id: 'bookmarks', label: '我的收藏', icon: 'bookmark' },
@@ -25,9 +24,9 @@ function Sidebar({ activePage, onNavigate }) {
         </button>
         <p className="nav-group-label">校园广场</p>
         <nav className="side-nav" aria-label="主导航">
-          {navItems.map((item, index) => (
+          {navItems.map((item) => (
             <React.Fragment key={item.id}>
-              {index === 2 && <p className="nav-group-label nav-group-personal">我的空间</p>}
+              {item.id === 'drafts' && <p className="nav-group-label nav-group-personal">我的空间</p>}
               <button
                 className={`nav-item ${activePage === item.id ? 'active' : ''}`}
                 aria-current={activePage === item.id ? 'page' : undefined}

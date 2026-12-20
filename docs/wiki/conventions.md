@@ -120,4 +120,4 @@ docs: 更新架构设计文档
 
 ### 现有 Spec 清单
 
-见 `openspec/specs/` 目录下的子目录，目前包括：bookmarks、collection-folders、event-bookmarking、event-date-picker、homepage-carousel、report-detail-view
+见 `openspec/specs/` 目录下的子目录，目前包括：bookmarks、collection-folders、report-detail-view

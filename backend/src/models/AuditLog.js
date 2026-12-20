@@ -1,17 +1,18 @@
 import mongoose from 'mongoose';
 
+export const AUDIT_ACTIONS = ['trace', 'ban', 'unban', 'delete_post', 'delete_comment'];
+
 const auditLogSchema = new mongoose.Schema(
   {
     action: {
       type: String,
-      enum: ['trace', 'ban', 'unban', 'delete_post', 'delete_comment', 'approve_event', 'reject_event', 'archive_event', 'delete_event'],
+      enum: AUDIT_ACTIONS,
       required: true,
       index: true,
     },
     adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     targetUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     targetPostId: { type: mongoose.Schema.Types.ObjectId, ref: 'Post' },
-    targetEventId: { type: mongoose.Schema.Types.ObjectId, ref: 'Event' },
     targetBanId: { type: mongoose.Schema.Types.ObjectId, ref: 'Ban' },
     reason: { type: String },
     days: { type: Number },

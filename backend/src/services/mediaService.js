@@ -1,7 +1,6 @@
 import Post from '../models/Post.js';
 import Draft from '../models/Draft.js';
 import Comment from '../models/Comment.js';
-import Event from '../models/Event.js';
 import AppError from '../utils/AppError.js';
 import { readImage } from './imageStorage.js';
 
@@ -92,17 +91,4 @@ export async function getReplyImage(commentId, replyId) {
   ));
   if (!reply || reply.isDeleted) throw notFound();
   return readImage(reply.image);
-}
-
-export async function getEventImage(eventId, user) {
-  if (!validId(eventId)) throw notFound();
-  const event = await Event.findById(eventId).lean();
-  if (!event) throw notFound();
-
-  const isPublic = event.status === 'approved' || event.status === 'archived';
-  const isOwner = userIdOf(user) && userIdOf(user) === idString(event.submittedBy);
-  const isAdmin = user?.role === 'admin';
-  if (!isPublic && !isOwner && !isAdmin) throw notFound();
-
-  return readImage(event.image);
 }

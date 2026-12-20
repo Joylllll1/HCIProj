@@ -40,7 +40,7 @@
 | Comment | 评论增删、点赞、嵌套回复 | commentRoutes.js, commentController.js, commentService.js |
 | Search | 全文搜索、标签筛选 | searchRoutes.js, searchController.js, searchService.js |
 | Report | 举报创建与处理 | reportRoutes.js, reportController.js, reportService.js |
-| Admin | 用户管理、匿名追溯、公告、审计日志 | adminRoutes.js, adminController.js, adminService.js |
+| Admin | 用户管理、匿名追溯、审计日志 | adminRoutes.js, adminController.js, adminService.js |
 | **Anonymous Service** | 匿名 ID 生成、验证、追溯（核心独立模块） | anonymousService.js, AnonymousMapping.js |
 | Moderation | 内容审核、举报处理逻辑 | moderationService.js |
 | AI | 内容摘要、违规初筛（可选） | aiService.js |
@@ -120,7 +120,6 @@
 当前未接入 SSE、仍保留轮询或显式刷新：
 
 - 点赞 / 收藏的个人选择状态以用户接口响应为准
-- 活动相关更新
 
 ## 架构原则
 
@@ -159,7 +158,7 @@
 
 - 已具备完整 `routes / controllers / services / models / middlewares / utils` 分层
 - 已接入 MongoDB 与 Mongoose，正式内容使用逻辑删除
-- 已实现认证、帖子、评论、草稿、通知、活动、管理后台、AI、SSE 等模块
+- 已实现认证、帖子、评论、草稿、通知、管理后台、AI、SSE 等模块
 - SSE 入口为 `GET /api/stream`，由 `sseManager` 通过 cookie 鉴权并维护在线连接
 - 登录态采用 `HTTP-only cookie`：
   - `accessToken` 默认 15 分钟

@@ -8,10 +8,8 @@ const PAGE_URLS = {
   bookmarks: '/bookmarks',
   likes: '/likes',
   myposts: '/myposts',
-  announcements: '/announcements',
   drafts: '/drafts',
   admin: '/admin',
-  'admin-events': '/admin/events',
   'admin-reports': '/admin/reports',
   'admin-bans': '/admin/bans',
   'admin-audit': '/admin/audit',
@@ -24,10 +22,9 @@ const PAGE_URLS = {
   'reset-password': '/reset-password',
 };
 
-export const ADMIN_ROUTE_PAGES = ['admin-events', 'admin-reports', 'admin-bans', 'admin-audit'];
+export const ADMIN_ROUTE_PAGES = ['admin-reports', 'admin-bans', 'admin-audit'];
 
 export const ADMIN_PAGE_TABS = {
-  'admin-events': 'events',
   'admin-reports': 'reports',
   'admin-bans': 'bans',
   'admin-audit': 'audit',
@@ -64,7 +61,7 @@ export function normalizeQuickDraft(draft = {}) {
 function urlToPage(url) {
   const path = url.replace(/\/+$/, '') || '/';
   // 将旧的 /admin 入口规范到默认子页面
-  if (path === '/admin') return 'admin-events';
+  if (path === '/admin') return 'admin-reports';
   // 优先匹配精确路径（包括 admin 子页面）
   for (const [page, p] of Object.entries(PAGE_URLS)) {
     if (p === path) return page;
@@ -208,8 +205,6 @@ const useUiStore = create((set, get) => ({
   quickImageProcessingCount: 0,
   quickImageJobSequence: 0,
   quickImageJobs: [],
-  // Carousel navigation
-  eventToOpen: null,
   // Scroll-to-feed signal (incremented to trigger HomePage scroll)
   feedScrollToken: 0,
 
@@ -540,11 +535,6 @@ const useUiStore = create((set, get) => ({
     });
   },
 
-  // Event navigation
-  openEventFromCarousel: (eventId) => {
-    set({ eventToOpen: eventId, activePage: 'announcements' });
-    setTimeout(() => set({ eventToOpen: null }), 100);
-  },
   requestFeedScroll: () => set({ feedScrollToken: Date.now() }),
 }));
 

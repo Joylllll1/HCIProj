@@ -20,6 +20,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('opens report management when returning to the admin root', () => {
+  window.history.replaceState({ njuRouteIndex: 1 }, '', '/admin');
+  handlePop();
+  expect(useUiStore.getState().activePage).toBe('admin-reports');
+});
+
 async function startRapidBackScenario(saveHandler) {
   window.history.replaceState({ njuRouteIndex: 0 }, '', '/');
   useUiStore.setState({

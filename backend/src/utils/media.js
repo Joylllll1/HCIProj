@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-const MEDIA_ROUTE_SEGMENTS = new Set(['posts', 'drafts', 'comments', 'replies', 'events']);
+const MEDIA_ROUTE_SEGMENTS = new Set(['posts', 'drafts', 'comments', 'replies']);
 
 function idOf(value) {
   const id = value?._id ?? value?.id;
@@ -81,14 +81,5 @@ export function serializeCommentMedia(comment) {
     ...comment,
     image: mediaUrl('comments', id, 'image', comment.image),
     ...(Array.isArray(comment.replies) ? { replies } : {}),
-  };
-}
-
-export function serializeEventMedia(event) {
-  if (!event || typeof event !== 'object') return event;
-  const id = idOf(event);
-  return {
-    ...event,
-    image: mediaUrl('events', id, 'image', event.image),
   };
 }

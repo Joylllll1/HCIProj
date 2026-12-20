@@ -5,11 +5,9 @@ import useAuthStore from './store/authStore';
 import useBookmarkStore from './store/bookmarkStore';
 import useAIStore from './store/aiStore';
 import useCommentStore from './store/commentStore';
-import useEventStore from './store/eventStore';
 import useNotificationStore from './store/notificationStore';
 import usePostStore from './store/postStore';
 import useUiStore from './store/uiStore';
-import * as eventService from './services/eventService';
 import * as commentService from './services/commentService';
 
 const { restoreSession, fetchPostById } = vi.hoisted(() => ({
@@ -84,11 +82,6 @@ vi.mock('./services/apiClient', async () => {
 
 vi.mock('./services/reportService', () => ({
   createReport: vi.fn(),
-}));
-
-vi.mock('./services/eventService', () => ({
-  getPublicEvents: vi.fn().mockResolvedValue([]),
-  getMyEvents: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('./services/commentService', async () => ({
@@ -200,7 +193,6 @@ describe('App detail deletion flow', () => {
 
     useAuthStore.setState(useAuthStore.getInitialState(), true);
     useAIStore.setState(useAIStore.getInitialState(), true);
-    useEventStore.setState(useEventStore.getInitialState(), true);
     useBookmarkStore.setState(useBookmarkStore.getInitialState(), true);
     useCommentStore.setState(useCommentStore.getInitialState(), true);
     useNotificationStore.setState(useNotificationStore.getInitialState(), true);
@@ -291,7 +283,6 @@ describe('App detail deletion flow', () => {
       currentSession: { _id: 'old-session' },
       messages: [{ role: 'user', content: '上一个账号的内容' }],
     });
-    useEventStore.setState({ myEvents: [{ _id: 'old-application', applicantPhone: '13800000000' }] });
     render(<App />);
     expect(useAIStore.getState().messages).toHaveLength(1);
 
@@ -304,28 +295,7 @@ describe('App detail deletion flow', () => {
     expect(useNotificationStore.getState()).toMatchObject({ notifications: [], unreadCount: 0 });
     expect(useAIStore.getState()).toMatchObject({ sessions: [], messages: [], currentSession: null });
     expect(useUiStore.getState().aiOpen).toBe(false);
-    expect(useEventStore.getState().myEvents).toEqual([]);
     expect(fetchPosts).toHaveBeenCalledWith(1, '', { tag: useUiStore.getState().feedTag });
-  });
-
-  it('loads the new account applications after clearing old account state', async () => {
-    window.history.replaceState({}, '', '/announcements');
-    useUiStore.setState({ activePage: 'announcements' });
-    eventService.getMyEvents.mockImplementation(async () => [{
-      _id: `application-${useAuthStore.getState().user._id}`,
-      title: `${useAuthStore.getState().user._id} 的活动申请`,
-      time: '2027-01-01T12:00:00Z',
-      type: '学术讲座', place: '仙林校区', status: 'pending',
-    }]);
-    render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: '我的申请' }));
-    await screen.findByText('user-1 的活动申请');
-
-    act(() => useAuthStore.setState({ user: { _id: 'user-2', role: 'user' } }));
-
-    await screen.findByText('user-2 的活动申请');
-    expect(screen.queryByText('user-1 的活动申请')).not.toBeInTheDocument();
-    expect(useEventStore.getState().myEvents[0]._id).toBe('application-user-2');
   });
 
   it('does not re-fetch the deleted post after leaving detail view', async () => {

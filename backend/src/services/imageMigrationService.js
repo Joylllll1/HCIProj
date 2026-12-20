@@ -1,7 +1,6 @@
 import Post from '../models/Post.js';
 import Draft from '../models/Draft.js';
 import Comment from '../models/Comment.js';
-import Event from '../models/Event.js';
 import { storeInlineImage, storeTrustedImages } from './imageStorage.js';
 
 const isInlineImage = (value) => typeof value === 'string' && /^\s*data:image\//i.test(value);
@@ -9,7 +8,7 @@ const inlinePattern = /^\s*data:image\//i;
 
 // Conditional writes protect image edits made after a document was inspected.
 // Raw collections also allow removal of the historical Post.image field.
-export async function migrateInlineImages({ dryRun = true, models = { Post, Draft, Comment, Event } } = {}) {
+export async function migrateInlineImages({ dryRun = true, models = { Post, Draft, Comment } } = {}) {
   const result = {};
   for (const [name, model] of Object.entries(models)) {
     const imagePaths = name === 'Comment' ? ['image', 'replies.image'] : ['image', 'images'];
@@ -35,7 +34,7 @@ export async function migrateInlineImages({ dryRun = true, models = { Post, Draf
           set.image = await storeInlineImage(document.image, '迁移图片');
           filter.image = document.image;
         }
-        if (name === 'Comment' && document.replies?.some((reply) => isInlineImage(reply.image))) {
+        if (document.replies?.some((reply) => isInlineImage(reply.image))) {
           filter.replies = document.replies;
           for (const [index, reply] of document.replies.entries()) {
             if (isInlineImage(reply.image)) {

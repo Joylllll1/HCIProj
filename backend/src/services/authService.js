@@ -137,10 +137,9 @@ export const updateProfile = async (userId, data) => {
   }
 
   if (data.notificationPreferences) {
-    const { reply, like, announcement, reportResult } = data.notificationPreferences;
+    const { reply, like, reportResult } = data.notificationPreferences;
     if (reply !== undefined) user.notificationPreferences.reply = reply;
     if (like !== undefined) user.notificationPreferences.like = like;
-    if (announcement !== undefined) user.notificationPreferences.announcement = announcement;
     if (reportResult !== undefined) user.notificationPreferences.reportResult = reportResult;
   }
 

@@ -42,13 +42,12 @@ test('migration defaults to dry run without writing image files or documents', a
   assert.deepEqual(await readdir(directory), []);
 });
 
-test('migration preserves bytes across posts, drafts, comments, replies and events', async () => {
+test('migration preserves bytes across posts, drafts, comments and replies', async () => {
   const originalReply = { _id: 'reply-1', content: '原回复', image, likes: 3 };
   const models = {
     Post: modelFor([{ _id: 'post-1', image, images: [] }]),
     Draft: modelFor([{ _id: 'draft-1', images: [image] }]),
     Comment: modelFor([{ _id: 'comment-1', image, replies: [originalReply] }]),
-    Event: modelFor([{ _id: 'event-1', image }]),
   };
   const result = await migrateInlineImages({ dryRun: false, models });
   for (const [name, model] of Object.entries(models)) {

@@ -2,12 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import AdminDashboard from './AdminDashboard';
 import useAdminStore from '../../store/adminStore';
-import useEventStore from '../../store/eventStore';
 import useUiStore from '../../store/uiStore';
-
-vi.mock('../common/Icon', () => ({
-  default: () => <span data-testid="icon" />,
-}));
 
 vi.mock('../layout/AdminSidebar', () => ({
   default: () => <div data-testid="admin-sidebar" />,
@@ -21,11 +16,6 @@ vi.mock('../layout/AdminTopBar', () => ({
   default: () => <div data-testid="admin-topbar" />,
 }));
 
-vi.mock('../common/EventModals', () => ({
-  EventDetailModal: () => null,
-  RejectionModal: () => null,
-}));
-
 describe('AdminDashboard multiline content rendering', () => {
   beforeEach(() => {
     cleanup();
@@ -33,7 +23,6 @@ describe('AdminDashboard multiline content rendering', () => {
 
     useUiStore.setState(useUiStore.getInitialState(), true);
     useAdminStore.setState(useAdminStore.getInitialState(), true);
-    useEventStore.setState(useEventStore.getInitialState(), true);
 
     useUiStore.setState({
       activePage: 'admin-reports',
@@ -84,20 +73,6 @@ describe('AdminDashboard multiline content rendering', () => {
       tracePost: vi.fn().mockResolvedValue(undefined),
       clearTraceResult: vi.fn(),
       fetchAuditLogs: vi.fn().mockResolvedValue(undefined),
-    });
-
-    useEventStore.setState({
-      pendingEvents: [],
-      approvedEvents: [],
-      rejectedEvents: [],
-      pendingLoading: false,
-      approvedLoading: false,
-      rejectedLoading: false,
-      fetchAllEvents: vi.fn().mockResolvedValue(undefined),
-      approveEvent: vi.fn().mockResolvedValue(undefined),
-      rejectEvent: vi.fn().mockResolvedValue(undefined),
-      archiveEvent: vi.fn().mockResolvedValue(undefined),
-      deleteEvent: vi.fn().mockResolvedValue(undefined),
     });
   });
 

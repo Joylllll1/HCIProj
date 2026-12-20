@@ -11,7 +11,6 @@ import { loadJSON, saveJSON } from '../../utils';
 const LOCAL_SEARCH_CONTEXTS = {
   likes: { label: '搜索我的喜爱', placeholder: '搜索喜爱的帖子和评论...' },
   bookmarks: { label: '搜索我的收藏', placeholder: '搜索收藏的帖子...' },
-  announcements: { label: '搜索校园公告', placeholder: '搜索校园活动...' },
 };
 
 function formatRelativeTime(date) {
@@ -152,8 +151,6 @@ function TopBar({ query, onQueryChange, onNavigate, onAIOpen }) {
     if (notification.relatedType === 'post' && notification.relatedId) {
       setSelectedPost(null);
       onNavigate('detail', { selectedPost: { id: notification.relatedId } });
-    } else if (notification.relatedType === 'event' && notification.relatedId) {
-      onNavigate('announcements');
     }
 
     setShowNotifs(false);
@@ -206,7 +203,7 @@ function TopBar({ query, onQueryChange, onNavigate, onAIOpen }) {
           {notificationsError && <div className="notif-error" role="alert"><span>{notificationsError}</span><button type="button" onClick={() => useNotificationStore.getState().fetchNotifications()}>重试</button></div>}
           <div className="notif-modal-list" aria-busy={notificationsLoading}>
             {notificationsLoading && !notifications.length ? <p className="notif-loading" role="status">正在加载通知…</p> : !notifications.length && !notificationsError ? (
-              <div className="notif-empty"><Icon name="notifications" /><p>暂时没有通知</p><span>新的回复、点赞和活动消息会显示在这里。</span></div>
+              <div className="notif-empty"><Icon name="notifications" /><p>暂时没有通知</p><span>新的评论和点赞会显示在这里。</span></div>
             ) : notifications.map(n => (
               <button type="button" className={`notif-item ${n.read ? '' : 'unread'}`} key={n._id} onClick={() => handleNotifClick(n)}>
                 <span className={`notif-dot ${n.read ? 'is-read' : ''}`} aria-hidden="true" />
