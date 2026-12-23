@@ -1,6 +1,8 @@
 # Landing Page 设计文档
 
 > 为 NJU 树洞系统设计一个项目落地页，作为未登录用户的第一视觉入口。
+>
+> **历史文档**：本文是落地页的初版方案，部分设想（轮播、营销区块）没有进入最终实现。当前的产品与界面约定见 [product-brief.md](../design/product-brief.md)、[ui-spec.md](../design/ui-spec.md)，改版说明见 [frontend-redesign.md](../frontend-redesign.md)。
 
 ## 1. 设计目标
 
@@ -111,7 +113,7 @@
 | 内边距 | `py-24 px-6` |
 | 背景 | 延续现有 body 暖色渐变（不做额外背景改变） |
 | 布局 | 三列网格 `grid-cols-3 gap-6`，移动端 `grid-cols-1` |
-| 卡片样式 | 复用 `announcement-card` 的 glassmorphism（`bg-surface backdrop-blur-sm border border-line rounded-xl p-6`） |
+| 卡片样式 | 使用半透明卡片（`bg-surface backdrop-blur-sm border border-line rounded-xl p-6`） |
 | 每列结构 | icon（SVG, 32x32）→ 标题（18px, font-bold）→ 描述（14px, text-text-2） |
 
 三张卡片的文案和 icon 设计：

@@ -1,3 +1,4 @@
+import useOverlayBack from '../../hooks/useOverlayBack';
 import React, { useEffect, useRef } from 'react';
 
 const FOCUSABLE_SELECTOR = [
@@ -10,6 +11,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(', ');
 
 export default function Modal({ isOpen, onClose, children, labelledBy, describedBy, ariaLabel }) {
+  useOverlayBack(isOpen, onClose);
   const contentRef = useRef(null);
 
   useEffect(() => {

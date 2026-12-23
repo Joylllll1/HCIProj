@@ -31,18 +31,6 @@ function formatCount(value) {
   return value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k` : value;
 }
 
-function formatEventTime(datetimeLocal) {
-  if (!datetimeLocal) return '';
-  const date = new Date(datetimeLocal);
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const weekday = date.toLocaleDateString('zh-CN', { weekday: 'short' });
-
-  return `${month}.${day} ${weekday} ${hours}:${minutes}`;
-}
-
 // 格式化相对时间 + 具体时间 (e.g. "2小时前 · 2024/05/12 14:30")
 function formatTimeAgo(timeString) {
   if (!timeString) return '';
@@ -344,7 +332,6 @@ function getPostAuthorName(postId) {
 export {
   genId,
   formatCount,
-  formatEventTime,
   formatTimeAgo,
   loadJSON,
   saveJSON,

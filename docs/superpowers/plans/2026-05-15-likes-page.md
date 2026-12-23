@@ -187,7 +187,7 @@ EOF
 
 - [ ] **Step 1: 在 navItems 中添加我的喜爱**
 
-在 `navItems` 数组中，"校园公告"和"我的收藏"之间添加：
+在 `navItems` 数组中，于“我的收藏”附近添加：
 
 ```js
 { id: 'likes', label: '我的喜爱', icon: 'favorite' },
@@ -220,7 +220,7 @@ import LikesPage from './components/pages/LikesPage';
 
 - [ ] **Step 2: 渲染 LikesPage**
 
-在 `activePage === 'announcements' &&` 之前添加：
+在页面渲染分支中添加：
 
 ```jsx
 {activePage === 'likes' && (

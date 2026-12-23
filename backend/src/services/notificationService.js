@@ -1,4 +1,4 @@
-import Notification from '../models/Notification.js';
+import Notification, { NOTIFICATION_TYPES } from '../models/Notification.js';
 import User from '../models/User.js';
 import { broadcastToUser } from './sseManager.js';
 
@@ -6,7 +6,6 @@ const NOTIFICATION_LIMIT = 30;
 const TYPE_TO_PREFERENCE = {
   comment: 'reply',
   like: 'like',
-  announcement: 'announcement',
   banned: 'reportResult',
   unbanned: 'reportResult',
 };
@@ -63,61 +62,28 @@ export async function createNotification(data) {
   return notification;
 }
 
-export async function createNotificationsForRecipients(recipients, data) {
-  if (!Array.isArray(recipients) || recipients.length === 0) {
-    return [];
-  }
-
-  const uniqueRecipients = [...new Set(recipients.map((id) => id.toString()))];
-  const eligibleRecipients = await Promise.all(
-    uniqueRecipients.map(async (recipient) => (
-      (await shouldCreateNotification(recipient, data.type)) ? recipient : null
-    ))
-  );
-
-  const finalRecipients = eligibleRecipients.filter(Boolean);
-  if (finalRecipients.length === 0) {
-    return [];
-  }
-
-  const notifications = await Notification.insertMany(
-    finalRecipients.map((recipient) => ({
-      recipient,
-      type: data.type,
-      title: data.title,
-      content: data.content || '',
-      relatedId: data.relatedId || null,
-      relatedType: data.relatedType || null,
-      relatedData: data.relatedData || null,
-      read: false,
-    }))
-  );
-
-  Promise.allSettled(finalRecipients.map((recipient) => cleanupOldNotifications(recipient))).catch(() => {});
-  notifications.forEach((notification) => {
-    emitNotificationUpdated(notification.recipient, notification);
-  });
-  return notifications;
-}
-
 // ─── Notification Queries ───
 
+function currentNotificationsFor(userId) {
+  return { recipient: userId, type: { $in: NOTIFICATION_TYPES } };
+}
+
 export async function getNotifications(userId) {
-  return Notification.find({ recipient: userId })
+  return Notification.find(currentNotificationsFor(userId))
     .sort({ createdAt: -1 })
     .limit(NOTIFICATION_LIMIT)
     .lean();
 }
 
 export async function getUnreadCount(userId) {
-  return Notification.countDocuments({ recipient: userId, read: false });
+  return Notification.countDocuments({ ...currentNotificationsFor(userId), read: false });
 }
 
 // ─── Mark as Read ───
 
 export async function markAsRead(notificationId, userId) {
   const notification = await Notification.findOneAndUpdate(
-    { _id: notificationId, recipient: userId },
+    { ...currentNotificationsFor(userId), _id: notificationId },
     { read: true },
     { new: true }
   );
@@ -126,7 +92,7 @@ export async function markAsRead(notificationId, userId) {
 
 export async function markAllAsRead(userId) {
   const result = await Notification.updateMany(
-    { recipient: userId, read: false },
+    { ...currentNotificationsFor(userId), read: false },
     { read: true }
   );
   return result.modifiedCount;
@@ -135,10 +101,11 @@ export async function markAllAsRead(userId) {
 // ─── Cleanup ───
 
 async function cleanupOldNotifications(userId) {
-  const count = await Notification.countDocuments({ recipient: userId });
+  const filter = currentNotificationsFor(userId);
+  const count = await Notification.countDocuments(filter);
   if (count > NOTIFICATION_LIMIT) {
     const toDelete = count - NOTIFICATION_LIMIT;
-    const oldNotifications = await Notification.find({ recipient: userId })
+    const oldNotifications = await Notification.find(filter)
       .sort({ createdAt: 1 })
       .limit(toDelete)
       .select('_id');
@@ -171,49 +138,6 @@ export async function notifyLike(postAuthorId, postTitle, postId) {
     relatedId: postId,
     relatedType: 'post',
     relatedData: { postTitle },
-  });
-}
-
-export async function notifyEventApproved(userId, eventTitle, eventId) {
-  return createNotification({
-    recipient: userId,
-    type: 'event_approved',
-    title: '活动审核通过',
-    content: `你的活动《${eventTitle}》已通过审核`,
-    relatedId: eventId,
-    relatedType: 'event',
-    relatedData: { eventTitle },
-  });
-}
-
-export async function notifyAnnouncementBroadcast(eventTitle, eventId, { excludeUserIds = [] } = {}) {
-  const excluded = new Set(excludeUserIds.map((id) => id.toString()));
-  const recipients = await User.find({ _id: { $nin: [...excluded] } })
-    .select('_id')
-    .lean();
-
-  return createNotificationsForRecipients(
-    recipients.map((user) => user._id.toString()),
-    {
-      type: 'announcement',
-      title: '校园新公告',
-      content: `校园公告新增了《${eventTitle}》`,
-      relatedId: eventId,
-      relatedType: 'event',
-      relatedData: { eventTitle },
-    }
-  );
-}
-
-export async function notifyEventRejected(userId, eventTitle, reason, eventId) {
-  return createNotification({
-    recipient: userId,
-    type: 'event_rejected',
-    title: '活动审核未通过',
-    content: `你的活动《${eventTitle}》未通过审核${reason ? `：${reason}` : ''}`,
-    relatedId: eventId,
-    relatedType: 'event',
-    relatedData: { eventTitle, reason },
   });
 }
 

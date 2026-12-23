@@ -37,17 +37,6 @@ export function matchPostQuery(post, query) {
   ]);
 }
 
-export function matchEventQuery(event, query) {
-  return matchesSearchQuery(query, [
-    event?.title,
-    event?.place,
-    event?.description,
-    event?.type,
-    event?.status,
-    event?.rejectionReason,
-  ]);
-}
-
 export function matchLikedCommentQuery(comment, relatedPostTitle, query) {
   return matchesSearchQuery(query, [
     comment?.item?.content,

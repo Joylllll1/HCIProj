@@ -31,7 +31,6 @@ const userSchema = new mongoose.Schema(
     notificationPreferences: {
       reply: { type: Boolean, default: true },
       like: { type: Boolean, default: true },
-      announcement: { type: Boolean, default: true },
       reportResult: { type: Boolean, default: true },
     },
     bookmarkFolders: {
@@ -42,6 +41,7 @@ const userSchema = new mongoose.Schema(
       }],
       default: [{ id: 'all', name: '全部', isDefault: true }],
     },
+    bookmarkVersion: { type: Number, default: 0 },
     bookmarkFolderMap: {
       type: Map,
       of: [String],
@@ -77,6 +77,10 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  if (obj.notificationPreferences) {
+    const { reply, like, reportResult } = obj.notificationPreferences;
+    obj.notificationPreferences = { reply, like, reportResult };
+  }
   return obj;
 };
 

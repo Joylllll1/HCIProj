@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PostCard from './PostCard';
 import Comment from './Comment';
-import { EventDetailModal } from './EventModals';
 import PlainTextContent from './PlainTextContent';
 import ReplyCard from './ReplyCard';
 import ExpandableText from './ExpandableText';
@@ -156,25 +155,6 @@ describe('content whitespace rendering', () => {
     expect(whitespaceNodes).toHaveLength(2);
     expect(whitespaceNodes[0].textContent).toContain('\n');
     expect(whitespaceNodes[1].textContent).toContain('\n');
-  });
-
-  it('preserves event description line breaks in EventDetailModal', () => {
-    const { container } = render(
-      <EventDetailModal
-        event={{
-          title: 'Event title',
-          type: '讲座',
-          time: new Date().toISOString(),
-          place: '仙林',
-          description: 'line 1\nline 2',
-        }}
-        onClose={vi.fn()}
-      />,
-    );
-
-    const eventDescription = container.querySelector('p.whitespace-pre-wrap');
-    expect(eventDescription).not.toBeNull();
-    expect(eventDescription.textContent).toContain('\n');
   });
 
   it('shows 查看全文 for long preview posts and opens detail on click', () => {

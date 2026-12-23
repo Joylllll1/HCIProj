@@ -20,14 +20,17 @@ import DraftsPage from './components/pages/DraftsPage';
 import LikesPage from './components/pages/LikesPage';
 import MyPostsPage from './components/pages/MyPostsPage';
 import AdminDashboard from './components/pages/AdminDashboard';
-import AnnouncementsPage from './components/pages/AnnouncementsPage';
 import EmptyState from './components/common/EmptyState';
+import { connectInputRecovery, forgetInputs } from './store/inputRecovery';
+import useOverlayBack, { dismissOverlayOnBack } from './hooks/useOverlayBack';
+import usePhoneViewport from './hooks/usePhoneViewport';
 import useAuth from './hooks/useAuth';
 import useAuthStore from './store/authStore';
 import { getUserId } from './utils';
 
 // ─── Stores ───
 import useBookmarkStore from './store/bookmarkStore';
+import useAIStore from './store/aiStore';
 import useCommentStore from './store/commentStore';
 import usePostStore from './store/postStore';
 import useUiStore, { ADMIN_ROUTE_PAGES } from './store/uiStore';
@@ -89,6 +92,7 @@ const AUTH_PAGES = ['login', 'register', 'forgot-password', 'reset-password'];
 /* ─── App Root ─── */
 
 function App() {
+  usePhoneViewport();
   const skipNextDetailReloadRef = React.useRef(false);
   const [detailLoadState, setDetailLoadState] = React.useState({
     status: 'idle',
@@ -106,7 +110,9 @@ function App() {
 
   // ── SPA History: 浏览器前进/后退 ──
   React.useEffect(() => {
-    const onPop = () => useUiStore.getState().handlePopState();
+    const onPop = () => {
+      if (!dismissOverlayOnBack()) useUiStore.getState().handlePopState();
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -116,26 +122,32 @@ function App() {
   const closeFolderSelector = useBookmarkStore(selectCloseFolderSelector);
   const collectionFolders = useBookmarkStore(selectCollectionFolders);
 
+  useOverlayBack(folderSelectorOpen, closeFolderSelector);
   const toast = useUiStore(selectToast);
   const clearToast = useUiStore(selectClearToast);
   const showToast = useUiStore(selectShowToast);
   const aiOpen = useUiStore(selectAiOpen);
   const closeAi = useUiStore(selectCloseAi);
   const activePage = useUiStore(selectActivePage);
+  // History can move between two detail URLs without changing activePage.
+  useUiStore((s) => s.routeVersion);
   const uiDraftId = useUiStore(selectUiDraftId);
   const leaveConfirm = useUiStore(selectLeaveConfirm);
+  const navigationSaving = useUiStore((s) => s.navigationSaving);
+  const navigationError = useUiStore((s) => s.navigationError);
   const closeLeaveConfirm = useUiStore(selectCloseLeaveConfirm);
   const confirmPendingNavigation = useUiStore(selectConfirmPendingNavigation);
   const discardPendingNavigation = useUiStore(selectDiscardPendingNavigation);
   const navigate = useUiStore(selectNavigate);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const currentUserId = useAuthStore((s) => s.user?._id);
+  const previousUserIdRef = React.useRef(currentUserId);
   const isAdminRoute = activePage === 'admin' || ADMIN_ROUTE_PAGES.includes(activePage);
 
   // ── 已登录用户不可访问 auth 页面（如通过后退回到 /login） ──
   React.useEffect(() => {
     if (isAuthenticated && AUTH_PAGES.includes(activePage)) {
-      navigate(isAdmin ? 'admin-events' : 'home', undefined, { force: true });
+      navigate(isAdmin ? 'admin-reports' : 'home', undefined, { force: true });
     }
   }, [isAuthenticated, isAdmin, activePage, navigate]);
 
@@ -157,15 +169,36 @@ function App() {
   const removeComment = useCommentStore(selectRemoveComment);
   const upsertReply = useCommentStore(selectUpsertReply);
   const removeReply = useCommentStore(selectRemoveReply);
-  const detailRoutePostId = React.useMemo(() => {
-    if (activePage !== 'detail' || typeof window === 'undefined') return null;
-    return window.location.pathname.match(/^\/detail\/(.+)/)?.[1] || null;
-  }, [activePage]);
+  const detailRoutePostId = activePage === 'detail' && typeof window !== 'undefined'
+    ? window.location.pathname.match(/^\/detail\/(.+)/)?.[1] || null
+    : null;
   const detailPost = selectedPost ? getPostLikeView(selectedPost) : null;
   const isResolvedDetailPost = Boolean(
     detailPost && (!detailRoutePostId || detailPost.id === detailRoutePostId),
   );
   const user = useAuthStore((s) => s.user);
+  React.useLayoutEffect(() => {
+    if (previousUserIdRef.current !== currentUserId) {
+      if (previousUserIdRef.current) forgetInputs();
+      usePostStore.getState().resetForAccountChange();
+      useCommentStore.getState().resetForAccountChange();
+      useBookmarkStore.getState().resetForAccountChange();
+      useAIStore.getState().resetForAccountChange();
+      useNotificationStore.getState().reset();
+      useUiStore.setState({ aiOpen: false });
+      previousUserIdRef.current = currentUserId;
+      if (currentUserId && useAuthStore.getState().user?.role !== 'admin') {
+        useNotificationStore.getState().refresh();
+        const ui = useUiStore.getState();
+        if (ui.activePage === 'home') {
+          usePostStore.getState().fetchPosts(1, ui.query, { tag: ui.feedTag });
+        }
+      }
+    }
+    useUiStore.setState({ responseDrafts: {}, responseActivities: {}, expandedPostIds: [], homeAnchor: null, composeSeed: null });
+    useUiStore.getState().resetQuickDraft();
+    if (currentUserId) return connectInputRecovery(currentUserId);
+  }, [currentUserId]);
 
   // ── Hooks ──
   const { toggleLike, toggleBookmark, selectFolder: handleSelectFolder } = useLikeBookmark();
@@ -200,12 +233,7 @@ function App() {
     };
 
     if (!user) {
-      startPolling();
-      return () => {
-        if (intervalId) {
-          window.clearInterval(intervalId);
-        }
-      };
+      return undefined;
     }
 
     const connectStream = () => {
@@ -275,10 +303,11 @@ function App() {
 
       const currentPostId = selectedPost?.id;
       const parseCurrentPostEvent = (event) => {
-        if (activePage !== 'detail' || !currentPostId) return null;
         try {
           const data = JSON.parse(event.data || '{}');
-          return data.postId === currentPostId ? data : null;
+          const commentState = useCommentStore.getState();
+          const relevant = commentState.loadedPostIds[data.postId] || commentState.loadStates[data.postId]?.loading;
+          return ((activePage === 'detail' && data.postId === currentPostId) || relevant) ? data : null;
         } catch {
           return null;
         }
@@ -287,28 +316,28 @@ function App() {
       eventSource.addEventListener('comment-created', (event) => {
         const data = parseCurrentPostEvent(event);
         if (data?.comment) {
-          upsertComment(currentPostId, data.comment);
+          upsertComment(data.postId, data.comment);
         }
       });
 
       eventSource.addEventListener('comment-deleted', (event) => {
         const data = parseCurrentPostEvent(event);
         if (data?.commentId) {
-          removeComment(currentPostId, data.commentId);
+          removeComment(data.postId, data.commentId);
         }
       });
 
       eventSource.addEventListener('reply-created', (event) => {
         const data = parseCurrentPostEvent(event);
         if (data?.commentId && data?.reply) {
-          upsertReply(currentPostId, data.commentId, data.reply);
+          upsertReply(data.postId, data.commentId, data.reply);
         }
       });
 
       eventSource.addEventListener('reply-deleted', (event) => {
         const data = parseCurrentPostEvent(event);
         if (data?.commentId && data?.replyId) {
-          removeReply(currentPostId, data.commentId, data.replyId);
+          removeReply(data.postId, data.commentId, data.replyId);
         }
       });
     };
@@ -401,7 +430,7 @@ function App() {
   React.useEffect(() => {
     if (!isAuthenticated || !isAdmin) return;
     if (ADMIN_ROUTE_PAGES.includes(activePage)) return;
-    navigate('admin-events', undefined, { force: true });
+    navigate('admin-reports', undefined, { force: true });
   }, [isAuthenticated, isAdmin, activePage, navigate]);
 
   // ── Notification polling ──
@@ -422,7 +451,7 @@ function App() {
     }
 
     loadBookmarks().catch(() => {});
-  }, [initialized, isAuthenticated, isAdmin, loadBookmarks, resetBookmarks]);
+  }, [initialized, isAuthenticated, isAdmin, currentUserId, loadBookmarks, resetBookmarks]);
 
   // ── Landing page / Auth gate ──
   if (!initialized) return null;
@@ -462,6 +491,10 @@ function App() {
   }
 
   // ── Handlers ──
+  const navigateFromBar = (page, params) => {
+    if (page === 'compose') return useUiStore.getState().openComposer();
+    return navigate(page, params);
+  };
   const handleToggleAi = () => {
     useUiStore.getState().toggleAi();
   };
@@ -506,6 +539,7 @@ function App() {
       await addComment(selectedPost.id, content, image);
     } catch (err) {
       showToast(err.message || '评论失败');
+      throw err;
     }
   };
 
@@ -515,6 +549,7 @@ function App() {
       await useCommentStore.getState().addReply(commentId, content, image, false, replyToId);
     } catch (err) {
       showToast(err.message || '回复失败');
+      throw err;
     }
   };
 
@@ -553,8 +588,9 @@ function App() {
 
   // ── Render ──
   return (
-    <div className="flex min-h-screen">
-      <Sidebar activePage={activePage} onNavigate={navigate} />
+    <div className="app-shell flex min-h-screen">
+      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <Sidebar activePage={activePage} onNavigate={navigateFromBar} />
       <div className="min-w-0 flex-1">
         <TopBar
           query={query}
@@ -562,11 +598,12 @@ function App() {
           onNavigate={navigate}
           onAIOpen={handleToggleAi}
         />
-        <main className="min-w-0 overflow-x-hidden p-6 pb-12 max-md:px-4 max-md:pt-5 max-md:pb-24">
+        <main id="main-content" className="app-main min-w-0 p-6 pb-12 max-md:px-4 max-md:pt-5 max-md:pb-24">
           {activePage === 'home' && <HomePage />}
           {activePage === 'detail' && (
             isResolvedDetailPost ? (
               <DetailPage
+                key={detailPost.id}
                 post={detailPost}
                 comments={comments}
                 liked={detailPost?.isLiked}
@@ -616,6 +653,10 @@ function App() {
           {activePage === 'drafts' && <DraftsPage onNavigate={navigate} />}
           {activePage === 'my' && (
             <MyPage
+              key={currentUserId}
+              accountKey={currentUserId}
+              onMoveBookmarks={useBookmarkStore.getState().moveBookmarks}
+              onRemoveBookmarks={useBookmarkStore.getState().removeBookmarks}
               posts={posts}
               bookmarks={bookmarks}
               likedPosts={likedPosts}
@@ -633,6 +674,10 @@ function App() {
           )}
           {activePage === 'bookmarks' && (
             <BookmarksPage
+              key={currentUserId}
+              accountKey={currentUserId}
+              onMoveBookmarks={useBookmarkStore.getState().moveBookmarks}
+              onRemoveBookmarks={useBookmarkStore.getState().removeBookmarks}
               posts={posts}
               bookmarks={bookmarks}
               likedPosts={likedPosts}
@@ -655,7 +700,6 @@ function App() {
               onReport={handleReport}
             />
           )}
-          {activePage === 'announcements' && <AnnouncementsPage showToast={showToast} />}
           {isAdminRoute && (
             <EmptyState
               title="无权访问管理后台"
@@ -668,18 +712,21 @@ function App() {
           {activePage === 'settings' && <SettingsPage />}
           {activePage === 'settings-password' && <PasswordChangePage />}
         </main>
-        <MobileNav activePage={activePage} onNavigate={navigate} />
+        <MobileNav activePage={activePage} onNavigate={navigateFromBar} />
       </div>
-      <AIPanel open={aiOpen} onClose={closeAi} />
+      <AIPanel key={currentUserId} open={aiOpen} onClose={closeAi} />
       {toast && <Toast message={toast} onDone={clearToast} />}
       <ConfirmLeaveDialog
         open={leaveConfirm.open}
+        navigationGuard
         title={leaveConfirm.title}
         description={leaveConfirm.description}
-        confirmText={leaveConfirm.confirmText}
+        confirmText={navigationSaving ? '保存中…' : leaveConfirm.confirmText}
         discardText={leaveConfirm.discardText}
         cancelText={leaveConfirm.cancelText}
         mode={leaveConfirm.mode}
+        pending={navigationSaving}
+        error={navigationError}
         onConfirm={confirmPendingNavigation}
         onDiscard={discardPendingNavigation}
         onCancel={closeLeaveConfirm}

@@ -23,13 +23,12 @@
 
 #### 2.1.2 通知偏好（开关控制）
 
-四项开关，默认均为开启（`true`）：
+三项开关，默认均为开启（`true`）：
 
 | 开关 | 含义 | 默认值 |
 |------|------|--------|
 | `reply` | 有人回复你的帖子或评论时通知 | `true` |
 | `like` | 有人给你的帖子/评论点赞时通知 | `true` |
-| `announcement` | 校园公告、平台运营通知 | `true` |
 | `reportResult` | 投诉/举报处理结果通知 | `true` |
 
 底部有「修改密码 →」链接跳转到 `/settings/password`。
@@ -69,7 +68,6 @@
 notificationPreferences: {
   reply: { type: Boolean, default: true },
   like: { type: Boolean, default: true },
-  announcement: { type: Boolean, default: true },
   reportResult: { type: Boolean, default: true }
 }
 ```
