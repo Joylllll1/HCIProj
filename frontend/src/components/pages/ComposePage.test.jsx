@@ -75,6 +75,19 @@ afterEach(() => {
 });
 
 describe('ComposePage', () => {
+  it('can deselect a mood without publishing a substitute label', async () => {
+    const onPublish = vi.fn();
+    render(<ComposePage onPublish={onPublish} />);
+    fireEvent.change(screen.getByRole('textbox', { name: '树洞内容' }), { target: { value: '正文' } });
+    const mood = screen.getByRole('button', { name: '焦虑' });
+    fireEvent.click(mood);
+    expect(mood).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(mood);
+    expect(mood).toHaveAttribute('aria-pressed', 'false');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '发布动态' })); });
+    expect(onPublish).toHaveBeenCalledWith(expect.objectContaining({ mood: null, moodType: null }));
+  });
+
   it('keeps a draft editor unavailable until its deferred load completes', async () => {
     const load = deferred();
     draftService.fetchDraftById.mockReturnValue(load.promise);

@@ -823,3 +823,63 @@ button.welcome-preview-compose:hover { background: var(--color-surface-soft); co
 .welcome-section-nav button:hover, .welcome-section-nav a:hover { color: var(--color-blue); }
 .welcome-topics { scroll-margin-top: 30px; }
 @media (max-width: 960px) { .welcome-section-nav { display: none; } }
+
+/* Phone feed and touch targets. */
+.quick-prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 15px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-2);
+  font-size: 14px;
+}
+.quick-prompt .app-icon:first-child { color: var(--color-blue); }
+.quick-prompt .app-icon:last-child { margin-left: auto; }
+.quick-collapse { display: flex; align-items: center; gap: 2px; min-height: 44px; font-size: 13px; color: var(--color-blue); }
+.phone-layout .quick-compose-heading { margin-block: -8px 0; }
+.phone-layout .quick-compose-heading > span { margin-left: auto; margin-right: 16px; }
+.phone-layout .inline-discussion, .phone-layout #discussion { scroll-margin-top: 116px; }
+.phone-layout .post-footer { flex-wrap: wrap; gap: 0 8px; padding-bottom: 4px; }
+.phone-layout .post-footer .tag-row { min-width: 72px; overflow-wrap: anywhere; }
+.phone-layout .post-footer .metrics { gap: 2px; margin-left: auto; }
+.phone-layout .post-footer .metric-btn { min-height: 44px; min-width: 44px; font-size: 12px; }
+.phone-layout .post-footer .app-icon { width: 17px; height: 17px; }
+.phone-layout .post-footer .post-more .app-icon { width: 21px; height: 21px; stroke-width: 3; }
+.post-action-sheet {
+  margin: auto auto 0;
+  padding: 0;
+  width: min(100%, 520px);
+  max-width: 100%;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.post-action-sheet::backdrop { background: rgb(0 0 0 / 35%); }
+.post-action-sheet > div { padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.post-action-sheet button { display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; gap: 10px; font-size: 15px; color: inherit; }
+.post-action-sheet button:last-child { border-top: 1px solid var(--color-line); color: var(--color-text-2); }
+.post-action-sheet button .app-icon { width: 18px; height: 18px; }
+body:has(.post-action-sheet[open]) { overflow: hidden; }
+
+.phone-layout .app-main { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.phone-layout .ai-slide-content { padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+.keyboard-open .mobile-nav { display: none; }
+.keyboard-open .ai-slide-panel, .keyboard-open .modal-overlay {
+  top: var(--visible-top);
+  height: var(--visible-height);
+  bottom: auto;
+}
+.keyboard-open .modal-content { max-height: calc(var(--visible-height) - 24px); overflow-y: auto; }
+.keyboard-open .app-main { padding-bottom: calc(100dvh - var(--visible-height) + 24px); }
+.keyboard-open .ai-slide-content { padding-block: 12px; }
+.keyboard-open .ai-welcome { display: none; }
+@media (orientation: landscape) {
+  .keyboard-open .response-input { padding-block: 5px; }
+  .keyboard-open .response-input textarea { min-height: 40px; height: 44px; }
+}

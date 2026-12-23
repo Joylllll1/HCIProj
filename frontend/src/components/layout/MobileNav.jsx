@@ -1,8 +1,9 @@
 import React from 'react';
+import { scrollBehavior } from '../../hooks/usePhoneLayout';
 import Icon from '../common/Icon';
 
 const MOBILE_ITEMS = [
-  { id: 'home', label: '首页', icon: 'dynamic_feed' },
+  { id: 'home', label: '首页', icon: 'home' },
   { id: 'drafts', label: '草稿箱', icon: 'inventory_2' },
   null, // compose placeholder
   { id: 'my', label: '我的', icon: 'person', matchPages: ['my', 'bookmarks', 'likes', 'myposts'] },
@@ -24,7 +25,13 @@ function MobileNav({ activePage, onNavigate }) {
           className={`mobile-nav-item ${isActive(item) ? 'active' : ''}`}
           key={item.id}
           aria-current={isActive(item) ? 'page' : undefined}
-          onClick={() => onNavigate(item.id)}
+          onClick={() => {
+            if (item.id === 'home' && activePage === 'home') {
+              window.scrollTo({ top: 0, behavior: scrollBehavior() });
+            } else {
+              onNavigate(item.id);
+            }
+          }}
           type="button"
         >
           <Icon name={item.icon} filled={isActive(item)} />

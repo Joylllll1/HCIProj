@@ -1,4 +1,6 @@
+import useOverlayBack from '../../hooks/useOverlayBack';
 import React, { useEffect, useRef, useState } from 'react';
+import usePhoneLayout from '../../hooks/usePhoneLayout';
 import Icon from './Icon';
 import PostImages from './PostImages';
 import PlainTextContent from './PlainTextContent';
@@ -21,6 +23,13 @@ function PostCard({
   onReport,
   previewMode = false,
 }) {
+  const phone = usePhoneLayout();
+  const actionsRef = useRef(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  useOverlayBack(phone && actionsOpen, () => {
+    setActionsOpen(false);
+    actionsRef.current?.close();
+  });
   const Heading = detail ? 'h1' : 'h3';
   const [showReportModal, setShowReportModal] = useState(false);
   const [shouldShowPreviewLink, setShouldShowPreviewLink] = useState(false);
@@ -67,6 +76,30 @@ function PostCard({
     onReport(targetId, reason, 'post');
     setShowReportModal(false);
   };
+
+  const copyLink = async () => {
+    actionsRef.current?.close();
+    const url = new URL(`/detail/${post.id}`, window.location.origin);
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')) url.searchParams.set('preview', '1');
+    try { await navigator.clipboard.writeText(url.href); useUiStore.getState().showToast('链接已复制'); }
+    catch { useUiStore.getState().showToast('复制失败，请打开树洞后复制地址栏链接'); }
+  };
+
+  const secondaryActions = (
+    <>
+      <button className="post-report" type="button" aria-label="复制树洞链接" onClick={copyLink}>
+        <Icon name="link" />{phone && '复制树洞链接'}
+      </button>
+      {onReport && (
+        <button className="post-report" type="button" aria-label="举报" onClick={() => {
+          actionsRef.current?.close();
+          setShowReportModal(true);
+        }}>
+          <Icon name="report_problem" />{phone && '举报'}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -126,22 +159,7 @@ function PostCard({
               <span key={tag}>#{tag}</span>
             ))}
           </div>
-          <button className="post-report" type="button" aria-label="复制树洞链接" onClick={async () => {
-            const url = new URL(`/detail/${post.id}`, window.location.origin);
-            if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')) url.searchParams.set('preview', '1');
-            try { await navigator.clipboard.writeText(url.href); useUiStore.getState().showToast('链接已复制'); }
-            catch { useUiStore.getState().showToast('复制失败，请打开树洞后复制地址栏链接'); }
-          }}><Icon name="link" /></button>
-          {onReport && (
-            <button
-              className="post-report"
-              onClick={() => setShowReportModal(true)}
-              type="button"
-              aria-label="举报"
-            >
-              <Icon name="report_problem" />
-            </button>
-          )}
+          {!phone && secondaryActions}
           <div className="metrics">
             <button type="button" aria-label={liked ? '取消点赞' : '点赞'} aria-pressed={Boolean(liked)} className="metric-btn" onClick={onLike}>
               <Icon name={liked ? 'favorite' : 'favorite_border'} /> {formatCount(post.likes)}
@@ -152,9 +170,24 @@ function PostCard({
             {onBookmark && <button type="button" aria-label={bookmarked ? '取消收藏' : '收藏'} aria-pressed={Boolean(bookmarked)} className="metric-btn" onClick={(event) => { event.stopPropagation(); onBookmark(); }}>
               <Icon name={bookmarked ? 'bookmark' : 'bookmark_border'} /> {formatCount(post.saves)}
             </button>}
+            {phone && (
+              <button type="button" className="metric-btn post-more" aria-label="更多操作" aria-haspopup="dialog"
+                onClick={() => { actionsRef.current.showModal(); setActionsOpen(true); }}>
+                <Icon name="more_horiz" />
+              </button>
+            )}
           </div>
         </div>
       </article>
+      {phone && (
+        <dialog ref={actionsRef} onClose={() => setActionsOpen(false)} className="post-action-sheet" aria-label="树洞操作"
+          onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+          <div>
+            {secondaryActions}
+            <button type="button" onClick={() => actionsRef.current.close()}>取消</button>
+          </div>
+        </dialog>
+      )}
 
       {showReportModal && (
         <ReportModal

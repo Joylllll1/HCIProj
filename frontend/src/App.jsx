@@ -21,6 +21,9 @@ import LikesPage from './components/pages/LikesPage';
 import MyPostsPage from './components/pages/MyPostsPage';
 import AdminDashboard from './components/pages/AdminDashboard';
 import EmptyState from './components/common/EmptyState';
+import { connectInputRecovery, forgetInputs } from './store/inputRecovery';
+import useOverlayBack, { dismissOverlayOnBack } from './hooks/useOverlayBack';
+import usePhoneViewport from './hooks/usePhoneViewport';
 import useAuth from './hooks/useAuth';
 import useAuthStore from './store/authStore';
 import { getUserId } from './utils';
@@ -89,6 +92,7 @@ const AUTH_PAGES = ['login', 'register', 'forgot-password', 'reset-password'];
 /* ─── App Root ─── */
 
 function App() {
+  usePhoneViewport();
   const skipNextDetailReloadRef = React.useRef(false);
   const [detailLoadState, setDetailLoadState] = React.useState({
     status: 'idle',
@@ -106,7 +110,9 @@ function App() {
 
   // ── SPA History: 浏览器前进/后退 ──
   React.useEffect(() => {
-    const onPop = () => useUiStore.getState().handlePopState();
+    const onPop = () => {
+      if (!dismissOverlayOnBack()) useUiStore.getState().handlePopState();
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -116,6 +122,7 @@ function App() {
   const closeFolderSelector = useBookmarkStore(selectCloseFolderSelector);
   const collectionFolders = useBookmarkStore(selectCollectionFolders);
 
+  useOverlayBack(folderSelectorOpen, closeFolderSelector);
   const toast = useUiStore(selectToast);
   const clearToast = useUiStore(selectClearToast);
   const showToast = useUiStore(selectShowToast);
@@ -172,6 +179,7 @@ function App() {
   const user = useAuthStore((s) => s.user);
   React.useLayoutEffect(() => {
     if (previousUserIdRef.current !== currentUserId) {
+      if (previousUserIdRef.current) forgetInputs();
       usePostStore.getState().resetForAccountChange();
       useCommentStore.getState().resetForAccountChange();
       useBookmarkStore.getState().resetForAccountChange();
@@ -187,8 +195,9 @@ function App() {
         }
       }
     }
-    useUiStore.setState({ responseDrafts: {}, responseActivities: {}, expandedPostIds: [], composeSeed: null });
+    useUiStore.setState({ responseDrafts: {}, responseActivities: {}, expandedPostIds: [], homeAnchor: null, composeSeed: null });
     useUiStore.getState().resetQuickDraft();
+    if (currentUserId) return connectInputRecovery(currentUserId);
   }, [currentUserId]);
 
   // ── Hooks ──
@@ -482,6 +491,10 @@ function App() {
   }
 
   // ── Handlers ──
+  const navigateFromBar = (page, params) => {
+    if (page === 'compose') return useUiStore.getState().openComposer();
+    return navigate(page, params);
+  };
   const handleToggleAi = () => {
     useUiStore.getState().toggleAi();
   };
@@ -577,7 +590,7 @@ function App() {
   return (
     <div className="app-shell flex min-h-screen">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
-      <Sidebar activePage={activePage} onNavigate={navigate} />
+      <Sidebar activePage={activePage} onNavigate={navigateFromBar} />
       <div className="min-w-0 flex-1">
         <TopBar
           query={query}
@@ -699,12 +712,13 @@ function App() {
           {activePage === 'settings' && <SettingsPage />}
           {activePage === 'settings-password' && <PasswordChangePage />}
         </main>
-        <MobileNav activePage={activePage} onNavigate={navigate} />
+        <MobileNav activePage={activePage} onNavigate={navigateFromBar} />
       </div>
       <AIPanel key={currentUserId} open={aiOpen} onClose={closeAi} />
       {toast && <Toast message={toast} onDone={clearToast} />}
       <ConfirmLeaveDialog
         open={leaveConfirm.open}
+        navigationGuard
         title={leaveConfirm.title}
         description={leaveConfirm.description}
         confirmText={navigationSaving ? '保存中…' : leaveConfirm.confirmText}

@@ -2,11 +2,11 @@ import React, { useId, useRef } from 'react';
 import Icon from './Icon';
 import useDialogFocus from '../../hooks/useDialogFocus';
 
-export default function ConfirmLeaveDialog({ open, title, description, error, confirmText, discardText, cancelText, mode = 'discard', pending = false, onConfirm, onDiscard, onCancel }) {
+export default function ConfirmLeaveDialog({ open, title, description, error, confirmText, discardText, cancelText, mode = 'discard', pending = false, navigationGuard = false, onConfirm, onDiscard, onCancel }) {
   const dialogRef = useRef(null);
   const headingId = useId();
   const descriptionId = useId();
-  useDialogFocus(dialogRef, open, onCancel, pending);
+  useDialogFocus(dialogRef, open, onCancel, pending, navigationGuard);
   if (!open) return null;
   return (
     <div className="confirm-overlay" role="presentation" onClick={() => !pending && onCancel?.()}>

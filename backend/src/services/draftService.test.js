@@ -114,6 +114,8 @@ test('creating a draft stores submitted images and returns same-origin URLs with
 
   const draft = await createDraft('user-1', { content: '草稿正文', images: [image] });
 
+  assert.equal(createdData.moodType, null);
+  assert.equal(createdData.mood, null);
   assert.match(createdData.images[0], /^file:[a-f0-9]{64}\.png$/);
   assert.deepEqual((await readImage(createdData.images[0])).buffer, Buffer.from('AA==', 'base64'));
   assert.match(draft.images[0], /^\/api\/media\/drafts\/draft-1\/0\?v=/);
@@ -245,6 +247,8 @@ test('publishing a draft emits the new-post event', async (t) => {
   const post = await publishDraft('draft-1', 'user-1');
 
   assert.equal(post.id, 'published-post');
+  assert.equal(post.mood, '平静');
+  assert.equal(post.moodType, 'calm');
   assert.deepEqual(events(), [{ event: 'new-post', data: {} }]);
 });
 
@@ -303,4 +307,16 @@ test('a failed post creation emits no new-post event', async (t) => {
 
   assert.equal(draftDelete.mock.callCount(), 0);
   assert.deepEqual(events(), []);
+});
+
+test('publishing a legacy draft ignores the default mood when no type was selected', async () => {
+  mock.method(Draft, 'findOne', async () => ({ ...makeDraft(), moodType: null }));
+  mock.method(Draft, 'deleteOne', async () => ({ deletedCount: 1 }));
+  mock.method(Post, 'create', async (data) => {
+    const post = { ...data, _id: 'no-mood', createdAt: new Date() };
+    return { ...post, toObject: () => post };
+  });
+  const post = await publishDraft('draft-1', 'user-1');
+  assert.equal(post.mood, null);
+  assert.equal(post.moodType, null);
 });

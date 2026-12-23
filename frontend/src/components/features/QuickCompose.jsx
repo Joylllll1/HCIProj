@@ -1,6 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import usePhoneLayout from '../../hooks/usePhoneLayout';
 import Icon from '../common/Icon';
-import TopicInput, { addQuickTopic } from '../common/TopicInput';
+import TopicInput from '../common/TopicInput';
+import { addQuickTopic } from '../../utils/quickTopics';
 import usePostStore from '../../store/postStore';
 import useUiStore, { normalizeQuickDraft } from '../../store/uiStore';
 import useAuthStore from '../../store/authStore';
@@ -21,13 +24,18 @@ const getAccountId = () => {
 const getEncodedBytes = (value) => new Blob([value]).size;
 
 function QuickCompose() {
+  const phone = usePhoneLayout();
+  const expanded = useUiStore((state) => state.quickExpanded);
+  const contentRef = useRef(null);
+  const promptRef = useRef(null);
   const draft = useUiStore((state) => state.quickDraft);
   const submitting = useUiStore((state) => state.quickSubmitting);
   const publishError = useUiStore((state) => state.quickPublishError);
   const quickImageProcessingCount = useUiStore((state) => state.quickImageProcessingCount);
   const accountValue = useAuthStore((state) => state.user?._id);
   const accountId = accountValue == null ? null : String(accountValue);
-  const [tagInput, setTagInput] = useState('');
+  const tagInput = useUiStore((state) => state.quickTagInput);
+  const setTagInput = (quickTagInput) => useUiStore.setState({ quickTagInput });
   const [topicExpanded, setTopicExpanded] = useState(false);
   const topicTriggerRef = useRef(null);
   const topicEditorId = useId();
@@ -184,12 +192,21 @@ function QuickCompose() {
     void addImageFiles(files);
   };
 
-  const openFullEditor = () => {
-    const currentUi = useUiStore.getState();
-    if (currentUi.quickSubmitting || currentUi.quickImageProcessingCount > 0) return;
-    const seed = commitPendingTopic();
-    useUiStore.getState().navigate('compose', { composeSeed: seed });
-  };
+  if (phone && !expanded) {
+    const hasDraft = canPublish || quickDraft.title || quickDraft.tags.length || tagInput;
+    return (
+      <button type="button" className="quick-prompt" ref={promptRef} aria-expanded="false"
+        onClick={() => {
+          // Keep focus within the tap so iOS can open the keyboard.
+          flushSync(() => useUiStore.setState({ quickExpanded: true }));
+          contentRef.current?.focus({ preventScroll: true });
+        }}>
+        <Icon name="edit_square" />
+        {hasDraft ? '继续编辑未发布的树洞' : '此刻，有什么想说的？'}
+        <Icon name="expand_more" />
+      </button>
+    );
+  }
 
   return (
     <form
@@ -208,6 +225,13 @@ function QuickCompose() {
       <div className="quick-compose-heading">
         <h1>发一条树洞</h1>
         <span><Icon name="person" /> 匿名发布</span>
+        {phone && <button className="quick-collapse" type="button" aria-expanded="true"
+          disabled={submitting || processing} onClick={() => {
+            commitPendingTopic();
+            setTopicExpanded(false);
+            flushSync(() => useUiStore.setState({ quickExpanded: false }));
+            promptRef.current?.focus({ preventScroll: true });
+          }}>收起<Icon name="expand_less" /></button>}
       </div>
       <input
         maxLength={100}
@@ -218,6 +242,7 @@ function QuickCompose() {
         disabled={submitting}
       />
       <textarea
+        ref={contentRef}
         maxLength={1000}
         aria-label="树洞内容"
         placeholder="此刻，有什么想说的？"
@@ -314,7 +339,7 @@ function QuickCompose() {
             className="text-button quick-drafts"
             type="button"
             disabled={submitting || processing}
-            onClick={openFullEditor}
+            onClick={() => useUiStore.getState().openComposer()}
           >
             完整编辑器
           </button>

@@ -1,3 +1,4 @@
+import { addQuickTopic } from '../utils/quickTopics';
 import { create } from 'zustand';
 import { loadJSON, saveJSON } from '../utils';
 
@@ -191,6 +192,9 @@ const useUiStore = create((set, get) => ({
   query: '',
   feedTag: '',
   homeScroll: 0,
+  homeAnchor: null,
+  quickExpanded: false,
+  quickTagInput: '',
   expandedPostIds: [],
   responseDrafts: {},
   responseActivities: {},
@@ -351,9 +355,12 @@ const useUiStore = create((set, get) => ({
     }
     let historyIndex = get().historyIndex;
     if (url) {
-      window.history.replaceState({ ...window.history.state, njuRouteIndex: historyIndex }, '');
+      const fromOverlay = window.history.state?.njuOverlay;
+      if (!fromOverlay) window.history.replaceState({ ...window.history.state, njuRouteIndex: historyIndex }, '');
       historyIndex += 1;
-      window.history.pushState({ page, params, njuRouteIndex: historyIndex }, '', url);
+      const entry = { page, params: params?.composeSeed ? undefined : params, njuRouteIndex: historyIndex };
+      if (fromOverlay) window.history.replaceState(entry, '', url);
+      else window.history.pushState(entry, '', url);
     }
     set((state) => ({
       activePage: page,
@@ -450,8 +457,20 @@ const useUiStore = create((set, get) => ({
   },
 
   // Search
-  setQuery: (q) => set({ query: q.trim(), homeScroll: 0 }),
-  setFeedTag: (tag) => set({ feedTag: tag, homeScroll: 0 }),
+  setQuery: (q) => set({ query: q.trim(), homeScroll: 0, homeAnchor: null }),
+  setFeedTag: (tag) => set({ feedTag: tag, homeScroll: 0, homeAnchor: null }),
+
+  openComposer: () => {
+    const { activePage, quickSubmitting, quickImageProcessingCount, quickDraft, quickTagInput, showToast, navigate } = get();
+    if (activePage === 'compose') return;
+    if (quickSubmitting || quickImageProcessingCount) {
+      showToast(quickSubmitting ? '正在发布，请稍候' : '图片处理中，请稍候');
+      return;
+    }
+    const draft = normalizeQuickDraft(quickDraft);
+    draft.tags = addQuickTopic(draft.tags, quickTagInput);
+    navigate('compose', { composeSeed: draft });
+  },
 
   updateQuickDraft: (patch) => set((state) => ({
     quickDraft: normalizeQuickDraft({ ...state.quickDraft, ...patch }),
@@ -459,6 +478,8 @@ const useUiStore = create((set, get) => ({
     quickPublishError: '',
   })),
   resetQuickDraft: () => set((state) => ({
+    quickExpanded: false,
+    quickTagInput: '',
     quickDraft: { ...EMPTY_QUICK_DRAFT },
     quickActivity: state.quickActivity + 1,
     quickDraftGeneration: state.quickDraftGeneration + 1,
@@ -491,6 +512,8 @@ const useUiStore = create((set, get) => ({
       || state.quickDraftGeneration !== owner.generation
       || state.quickPublishToken !== owner.token) return false;
     set({
+      quickExpanded: false,
+      quickTagInput: '',
       quickDraft: { ...EMPTY_QUICK_DRAFT },
       quickActivity: state.quickActivity + 1,
       quickDraftGeneration: state.quickDraftGeneration + 1,
@@ -508,7 +531,7 @@ const useUiStore = create((set, get) => ({
       || state.quickActivity !== owner.activity
       || state.quickDraftGeneration !== owner.generation
       || state.quickPublishToken !== owner.token) return false;
-    set({ quickPublishError: message });
+    set({ quickPublishError: message, quickExpanded: true });
     return true;
   },
   beginQuickImageProcessing: (count) => {

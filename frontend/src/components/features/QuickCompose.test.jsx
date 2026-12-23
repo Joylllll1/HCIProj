@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import usePhoneLayout from '../../hooks/usePhoneLayout';
 import QuickCompose from './QuickCompose';
 import useAuthStore from '../../store/authStore';
 import usePostStore from '../../store/postStore';
 import useUiStore from '../../store/uiStore';
 import { fileToOptimizedDataUrl } from '../../utils/image';
+
+vi.mock('../../hooks/usePhoneLayout', () => ({ default: vi.fn(() => false) }));
 
 vi.mock('../../utils/image', () => ({
   fileToOptimizedDataUrl: vi.fn(),
@@ -38,6 +41,7 @@ let navigate;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePhoneLayout.mockReturnValue(false);
   addPost = vi.fn().mockResolvedValue({ id: 'post-1' });
   fetchPosts = vi.fn().mockResolvedValue({ posts: [], total: 0 });
   showToast = vi.fn();
@@ -56,6 +60,23 @@ afterEach(() => {
 });
 
 describe('QuickCompose', () => {
+  it('keeps a collapsed phone draft, focuses it on reopen and resets only after publishing', async () => {
+    usePhoneLayout.mockReturnValue(true);
+    render(<QuickCompose />);
+    fireEvent.click(screen.getByRole('button', { name: '此刻，有什么想说的？' }));
+    const content = screen.getByRole('textbox', { name: '树洞内容' });
+    expect(document.activeElement).toBe(content);
+    fireEvent.change(content, { target: { value: '周末一起自习吗？' } });
+    fireEvent.click(screen.getByRole('button', { name: '收起' }));
+    const prompt = screen.getByRole('button', { name: '继续编辑未发布的树洞' });
+    expect(document.activeElement).toBe(prompt);
+    fireEvent.click(prompt);
+    expect(screen.getByRole('textbox', { name: '树洞内容' }).value).toBe('周末一起自习吗？');
+    fireEvent.click(screen.getByRole('button', { name: '发布' }));
+    await screen.findByRole('button', { name: '此刻，有什么想说的？' });
+    expect(addPost).toHaveBeenCalledWith(expect.objectContaining({ content: '周末一起自习吗？' }));
+  });
+
   it('accepts pasted screenshots while leaving ordinary text paste to the browser', async () => {
     render(<QuickCompose />);
     const content = screen.getByRole('textbox', { name: '树洞内容' });

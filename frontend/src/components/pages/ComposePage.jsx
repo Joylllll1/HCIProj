@@ -135,7 +135,7 @@ function ComposePage({ onPublish, draftId: initialDraftId }) {
     title: form.title.trim() || undefined,
     content: form.content.trim(),
     moodType: form.moodType,
-    mood: MOOD_OPTIONS.find(([, , type]) => type === form.moodType)?.[0] || '平静',
+    mood: MOOD_OPTIONS.find(([, , type]) => type === form.moodType)?.[0] || null,
     tags: form.tags.length > 0 ? form.tags : undefined,
     images: form.images.length > 0 ? form.images : undefined,
   }), []);
@@ -372,8 +372,8 @@ function ComposePage({ onPublish, draftId: initialDraftId }) {
         await onPublish({
           title: snapshot.title.trim() || '无标题',
           content: snapshot.content.trim(),
-          mood: MOOD_OPTIONS.find(([, , type]) => type === snapshot.moodType)?.[0] || '平静',
-          moodType: snapshot.moodType || 'calm',
+          mood: MOOD_OPTIONS.find(([, , type]) => type === snapshot.moodType)?.[0] || null,
+          moodType: snapshot.moodType,
           tags: snapshot.tags.length > 0 ? snapshot.tags : ['树洞'],
           images: snapshot.images,
         });
@@ -559,7 +559,7 @@ function ComposePage({ onPublish, draftId: initialDraftId }) {
               className={`mood mood-${type} inline-flex items-center gap-[5px] px-[10px] py-2 border border-transparent rounded-full text-xs font-semibold leading-none cursor-pointer ${moodType === type ? 'selected' : ''}`}
               key={label}
               aria-pressed={moodType === type}
-              onClick={() => updateFormField('moodType', type)}
+              onClick={() => updateFormField('moodType', moodType === type ? null : type)}
               type="button"
             >
               <Icon name={icon} /> {label}

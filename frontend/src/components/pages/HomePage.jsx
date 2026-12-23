@@ -9,11 +9,14 @@ import usePostStore from '../../store/postStore';
 import useUiStore from '../../store/uiStore';
 import useAuthStore from '../../store/authStore';
 import useBookmarkStore from '../../store/bookmarkStore';
+import usePhoneLayout, { scrollBehavior } from '../../hooks/usePhoneLayout';
 import usePostActions from '../../hooks/usePostActions';
 import useLikeBookmark from '../../hooks/useLikeBookmark';
 import * as reportService from '../../services/reportService';
 
 export default function HomePage() {
+  const phone = usePhoneLayout();
+  const pendingDiscussion = useRef(null);
   const feed = usePostStore();
   const { query, feedTag, setQuery, setFeedTag, navigate, showToast, feedScrollToken } = useUiStore();
   const { bookmarks, collectionFolders, bookmarkFolders } = useBookmarkStore();
@@ -25,6 +28,13 @@ export default function HomePage() {
   const feedHeadRef = useRef(null);
   const moreRef = useRef(null);
   const { openPost } = usePostActions();
+  const readPost = (post) => {
+    if (phone) {
+      const thread = document.getElementById(`discuss-${post.id}`)?.closest('.feed-thread');
+      if (thread) useUiStore.setState({ homeAnchor: { id: post.id, top: thread.getBoundingClientRect().top } });
+    }
+    openPost(post);
+  };
   const { toggleLike, toggleBookmark } = useLikeBookmark();
   const { fetchPosts, currentSort } = feed;
   useEffect(() => {
@@ -34,8 +44,11 @@ export default function HomePage() {
   }, [query, feedTag, fetchPosts, retry]);
 
   useLayoutEffect(() => {
-    const y = useUiStore.getState().homeScroll;
+    const { homeScroll, homeAnchor } = useUiStore.getState();
+    const thread = homeAnchor && document.getElementById(`discuss-${homeAnchor.id}`)?.closest('.feed-thread');
+    const y = thread ? window.scrollY + thread.getBoundingClientRect().top - homeAnchor.top : homeScroll;
     window.scrollTo(0, y);
+    if (homeAnchor) useUiStore.setState({ homeAnchor: null, homeScroll: window.scrollY });
     const remember = () => useUiStore.setState({ homeScroll: window.scrollY });
     window.addEventListener('scroll', remember, { passive: true });
     return () => window.removeEventListener('scroll', remember);
@@ -62,7 +75,22 @@ export default function HomePage() {
     await fetchPosts(1, query, { sort, tag: feedTag });
     setPendingSort(null);
   };
+  useLayoutEffect(() => {
+    const id = pendingDiscussion.current;
+    pendingDiscussion.current = null;
+    if (!id || !openIds.includes(id)) return;
+    const section = document.getElementById(`discussion-${id}`);
+    if (!section) return;
+    const { top } = section.getBoundingClientRect();
+    const bottom = document.querySelector('.mobile-nav')?.getBoundingClientRect().top || window.innerHeight;
+    // Keep the post in context if the first comment is already visible.
+    if (top < 64 || bottom - top < 240) {
+      section.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    }
+  }, [openIds]);
+
   const toggleDiscussion = (id) => {
+    pendingDiscussion.current = phone && !openIds.includes(id) ? id : null;
     setVisitedIds((ids) => ids.includes(id) ? ids : [...ids, id]);
     useUiStore.setState((s) => ({ expandedPostIds: s.expandedPostIds.includes(id) ? s.expandedPostIds.filter((item) => item !== id) : [...s.expandedPostIds, id] }));
   };
@@ -92,8 +120,8 @@ export default function HomePage() {
             const view = feed.getPostLikeView(post);
             const expanded = openIds.includes(post.id);
             return <div className="feed-thread" key={post.id}>
-              <PostCard post={view} onOpen={() => openPost(post)} onDiscuss={() => toggleDiscussion(post.id)} expanded={expanded} previewMode liked={view.isLiked} bookmarked={view.isSaved} onLike={() => toggleLike(post.id)} onBookmark={() => toggleBookmark(post.id)} onReport={report} />
-              {visitedIds.includes(post.id) && <div hidden={!expanded} id={`discussion-${post.id}`} className="inline-discussion"><Discussion post={post} currentUserId={user?._id} onReport={report} /><div className="discussion-bottom"><button type="button" onClick={() => { toggleDiscussion(post.id); document.getElementById(`discuss-${post.id}`)?.focus(); }}>收起评论</button><button type="button" onClick={() => openPost(post)}>打开完整树洞 <Icon name="arrow_forward" /></button></div></div>}
+              <PostCard post={view} onOpen={() => readPost(post)} onDiscuss={() => toggleDiscussion(post.id)} expanded={expanded} previewMode liked={view.isLiked} bookmarked={view.isSaved} onLike={() => toggleLike(post.id)} onBookmark={() => toggleBookmark(post.id)} onReport={report} />
+              {visitedIds.includes(post.id) && <div hidden={!expanded} id={`discussion-${post.id}`} className="inline-discussion"><Discussion post={post} currentUserId={user?._id} onReport={report} /><div className="discussion-bottom"><button type="button" onClick={() => { toggleDiscussion(post.id); document.getElementById(`discuss-${post.id}`)?.focus(); }}>收起评论</button><button type="button" onClick={() => readPost(post)}>打开完整树洞 <Icon name="arrow_forward" /></button></div></div>}
             </div>;
           })}
           {!feed.posts.length && !feed.loading && !feed.feedError && <div className="feed-empty"><p>{query || feedTag ? '没有找到相关树洞，换个关键词或话题试试。' : '还没有树洞，写下第一条校园日常吧。'}</p>{(query || feedTag) && <button className="secondary-button" type="button" onClick={() => { setQuery(''); setFeedTag(''); }}>查看全部树洞</button>}</div>}

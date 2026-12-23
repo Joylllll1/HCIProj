@@ -56,7 +56,7 @@ const normalizeDraftData = async (data = {}, currentDraft = null) => {
     title: data.title?.trim() || '',
     content: data.content?.trim() || '',
     moodType: data.moodType || null,
-    mood: data.mood || '平静',
+    mood: data.moodType && data.mood ? data.mood : null,
     tags: Array.isArray(data.tags)
       ? data.tags.map((tag) => tag?.trim()).filter(Boolean)
       : [],
@@ -142,8 +142,8 @@ export const publishDraft = async (draftId, userId) => {
     ownerUserId: userId,
     title: draft.title || '无标题',
     content,
-    moodType: draft.moodType || 'calm',
-    mood: draft.mood || '平静',
+    moodType: draft.moodType || null,
+    mood: draft.moodType && draft.mood ? draft.mood : null,
     tags: draft.tags?.length > 0 ? draft.tags : ['树洞'],
     images,
   });

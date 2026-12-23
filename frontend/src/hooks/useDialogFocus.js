@@ -1,6 +1,8 @@
+import useOverlayBack from './useOverlayBack';
 import { useEffect, useRef } from 'react';
 
-export default function useDialogFocus(ref, open, onClose, pending = false) {
+export default function useDialogFocus(ref, open, onClose, pending = false, navigationGuard = false) {
+  useOverlayBack(open && !navigationGuard, onClose, pending);
   const current = useRef({ onClose, pending });
   current.current = { onClose, pending };
   useEffect(() => {

@@ -1,3 +1,4 @@
+import useOverlayBack from '../../hooks/useOverlayBack';
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import Icon from '../common/Icon';
 import useAIStore, { findRegenerableAssistantIndex } from '../../store/aiStore';
@@ -606,6 +607,8 @@ function AIPanel({ open, onClose }) {
     }
     onClose();
   };
+
+  useOverlayBack(open, handleClosePanel);
 
   const handleSaveDefaultPersona = async () => {
     try {
