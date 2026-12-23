@@ -16,7 +16,7 @@ export default function usePhoneViewport() {
       clearTimeout(timer);
       pendingField = null;
     };
-    const reset = () => {
+    const resetOverlay = () => {
       root.classList.remove('keyboard-open');
       root.style.removeProperty('--visible-height');
       root.style.removeProperty('--visible-top');
@@ -24,7 +24,7 @@ export default function usePhoneViewport() {
     const reveal = () => {
       const field = pendingField;
       pendingField = null;
-      if (!field || field !== document.activeElement || !root.classList.contains('keyboard-open')) return;
+      if (!field || field !== document.activeElement || !viewport || Math.abs(viewport.scale - 1) > 0.01 || window.innerHeight - viewport.height < 100) return;
       const group = field.closest('.response-input, .quick-compose');
       const bounds = group && group.offsetHeight <= viewport.height - 84 ? group : field;
       const { top, bottom, height } = bounds.getBoundingClientRect();
@@ -41,14 +41,22 @@ export default function usePhoneViewport() {
     const update = () => {
       const field = document.activeElement;
       clearTimeout(timer);
-      if (!viewport || !field?.matches('textarea, input:not([type=radio], [type=checkbox], [type=file])')
-        || viewport.scale !== 1 || window.innerHeight - viewport.height < 100) {
-        reset();
+      // Browser chrome and overscroll can resize the visual viewport mid-swipe.
+      // Keep navigation and document geometry independent of those measurements.
+      const editing = field?.matches('textarea, input:not([type=radio], [type=checkbox], [type=file])');
+      root.classList.toggle('phone-editing', Boolean(editing));
+      if (!editing || !viewport) {
+        resetOverlay();
         return;
       }
-      root.classList.add('keyboard-open');
-      root.style.setProperty('--visible-height', `${viewport.height}px`);
-      syncOverlay();
+      if (field.closest('.ai-slide-panel, .modal-overlay') && Math.abs(viewport.scale - 1) <= 0.01
+        && window.innerHeight - viewport.height >= 100) {
+        root.classList.add('keyboard-open');
+        root.style.setProperty('--visible-height', `${viewport.height}px`);
+        syncOverlay();
+      } else {
+        resetOverlay();
+      }
       // Only reveal once after the keyboard settles. Scrolling never re-arms it.
       if (pendingField === field) timer = setTimeout(reveal, 180);
     };
@@ -80,8 +88,8 @@ export default function usePhoneViewport() {
       document.removeEventListener('focusout', onBlur);
       document.removeEventListener('touchmove', cancelReveal, true);
       document.removeEventListener('wheel', cancelReveal, true);
-      root.classList.remove('phone-layout');
-      reset();
+      root.classList.remove('phone-layout', 'phone-editing');
+      resetOverlay();
     };
   }, [phone]);
 }

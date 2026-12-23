@@ -869,17 +869,16 @@ body:has(.post-action-sheet[open]) { overflow: hidden; }
 
 .phone-layout .app-main { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .phone-layout .ai-slide-content { padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
-.keyboard-open .mobile-nav { display: none; }
+.phone-editing .mobile-nav { display: none; }
 .keyboard-open .ai-slide-panel, .keyboard-open .modal-overlay {
   top: var(--visible-top);
   height: var(--visible-height);
   bottom: auto;
 }
 .keyboard-open .modal-content { max-height: calc(var(--visible-height) - 24px); overflow-y: auto; }
-.keyboard-open .app-main { padding-bottom: calc(100dvh - var(--visible-height) + 24px); }
 .keyboard-open .ai-slide-content { padding-block: 12px; }
 .keyboard-open .ai-welcome { display: none; }
 @media (orientation: landscape) {
-  .keyboard-open .response-input { padding-block: 5px; }
-  .keyboard-open .response-input textarea { min-height: 40px; height: 44px; }
+  .phone-editing .response-input { padding-block: 5px; }
+  .phone-editing .response-input textarea { min-height: 40px; height: 44px; }
 }
